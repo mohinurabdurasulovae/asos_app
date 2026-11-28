@@ -62,8 +62,12 @@ class CommunityFeedViewModel @Inject constructor(
         loadCommunities()
         load(showSkeleton = true)
         viewModelScope.launch {
+            /* Birinchi qiymat init dagi yuklash bilan bir xil paytda keladi —
+             * uni o'zgarish deb hisoblasak, ro'yxat ikki marta yuklanadi. */
+            var previous: Boolean? = null
             authRepository.isSignedIn.collect { signedIn ->
-                val changed = _uiState.value.isSignedIn != signedIn
+                val changed = previous != null && previous != signedIn
+                previous = signedIn
                 _uiState.update { it.copy(isSignedIn = signedIn) }
                 if (changed && hasLoaded) {
                     loadCommunities()

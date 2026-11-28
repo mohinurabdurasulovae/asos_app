@@ -78,21 +78,21 @@ internal fun HotlineCard(
             )
             hotline.note?.let { note -> Text(text = note, style = AsosTextStyles.Meta) }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(AsosSpacing.s)) {
-                AsosButton(
-                    text = stringResource(R.string.legalhelp_hotline_call),
-                    onClick = onCall,
-                    modifier = Modifier.weight(1f),
-                    height = 48.dp,
-                )
-                AsosButton(
-                    text = stringResource(R.string.legalhelp_hotline_callback),
-                    onClick = onCallback,
-                    modifier = Modifier.weight(1f),
-                    variant = AsosButtonVariant.Secondary,
-                    height = 48.dp,
-                )
-            }
+            /* Yonma-yon turganda yozuvlar yarim kenglikka sig'may qirqilardi
+             * («Menga qo'ng'iroq» → «Menga»), shuning uchun ustma-ust. */
+            AsosButton(
+                text = stringResource(R.string.legalhelp_hotline_call),
+                onClick = onCall,
+                modifier = Modifier.fillMaxWidth(),
+                height = 48.dp,
+            )
+            AsosButton(
+                text = stringResource(R.string.legalhelp_hotline_callback),
+                onClick = onCallback,
+                modifier = Modifier.fillMaxWidth(),
+                variant = AsosButtonVariant.Secondary,
+                height = 48.dp,
+            )
         }
     }
 }
