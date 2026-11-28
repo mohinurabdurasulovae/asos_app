@@ -31,7 +31,11 @@ dependencies {
 
     implementation(project(":feature:constitution"))
     implementation(project(":feature:legalhelp"))
-    // Add the other features here as they land: :feature:home, :feature:auth, ...
+    implementation(project(":feature:learn"))
+    implementation(project(":feature:auth"))
+    implementation(project(":feature:home"))
+    implementation(project(":feature:profile"))
+    // Add the other features here as they land: :feature:dictionary, :feature:cases, ...
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

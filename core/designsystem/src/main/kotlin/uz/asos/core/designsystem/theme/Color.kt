@@ -71,6 +71,12 @@ object AsosColors {
     /** Locked achievement icon circle. */
     val LockedCircle = Color(0xFFE3E8F0)
 
+    /** "Kun moddasi" card on Bosh sahifa. */
+    val BrandHero = Color(0xFF1F6BCF)
+
+    /** Profil week chart: past days. */
+    val ChartBar = Color(0xFFBFD7F6)
+
     val Teal = Color(0xFF0F6B5C)
     val TealIcon = Color(0xFF0F7A68)
     val TealBg = Color(0xFFE3F5F1)

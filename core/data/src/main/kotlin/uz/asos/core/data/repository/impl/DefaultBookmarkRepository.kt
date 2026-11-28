@@ -13,7 +13,9 @@ import uz.asos.core.common.dispatcher.Dispatcher
 import uz.asos.core.common.result.AsosResult
 import uz.asos.core.common.result.mapSuccess
 import uz.asos.core.data.repository.BookmarkRepository
+import uz.asos.core.data.mapper.asSavedPage
 import uz.asos.core.model.user.BookmarkType
+import uz.asos.core.model.user.SavedPage
 import uz.asos.core.network.ApiCaller
 import uz.asos.core.network.api.UserApi
 import uz.asos.core.network.dto.BookmarkRequestDto
@@ -35,5 +37,16 @@ internal class DefaultBookmarkRepository @Inject constructor(
 
     override suspend fun remove(type: BookmarkType, id: Int): AsosResult<Unit> = withContext(ioDispatcher) {
         apiCaller.call { userApi.removeBookmark(kind = type.apiValue, id = id) }.mapSuccess { }
+    }
+
+    override suspend fun saveArticleNumber(number: Int): AsosResult<Unit> = withContext(ioDispatcher) {
+        apiCaller.call {
+            userApi.addBookmark(BookmarkRequestDto(kind = BookmarkType.ARTICLE.apiValue, articleNumber = number))
+        }.mapSuccess { }
+    }
+
+    override suspend fun list(type: BookmarkType, page: Int): AsosResult<SavedPage> = withContext(ioDispatcher) {
+        apiCaller.call { userApi.getBookmarks(kind = type.apiValue, page = page) }
+            .mapSuccess { it.asSavedPage(type) }
     }
 }

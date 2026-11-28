@@ -4,13 +4,13 @@
 
 Android app (Kotlin + Jetpack Compose, MVVM) that makes the Constitution of the Republic of Uzbekistan (2023 edition) easy to read, understand and use. UI language: Uzbek (Latin).
 
-> **Status:** the Gradle setup, app shell, design system basics, data layer for the Constitution, and the **Konstitutsiya** and **Modda** screens are implemented and connected to the live API. Every other file is still a placeholder with a header comment that says what goes in it.
+> **Status:** connected to the live API: **Bosh sahifa**, **Konstitutsiya**, **Modda**, **O‘rganish**, **Test savoli**, **Profil**, **Saqlanganlar**, **Kirish / Ro‘yxatdan o‘tish** (login + password, see `feature/auth/README.md`) and **Huquqiy yordam** + **Chat**. Still placeholders (they open a "Tez orada" screen): Lug‘at, Kazuslar / Kazus, Hamjamiyat / Muhokama, global Qidiruv.
 
 ## Run it
 
 1. Open the `asos_app` folder in Android Studio (Ladybug or newer) and let Gradle sync. It downloads Gradle 8.11.1, AGP 8.7.3 and Kotlin 2.1.0.
-2. Run the `app` configuration on an emulator or phone (Android 8.0+). The app opens on Konstitutsiya.
-3. Unit tests: `./gradlew :feature:constitution:testDebugUnitTest`.
+2. Run the `app` configuration on an emulator or phone (Android 8.0+). The app opens on Bosh sahifa. Create an account on Profil → "Kirish yoki ro‘yxatdan o‘tish" → "Ro‘yxatdan o‘tish".
+3. Unit tests: `./gradlew testDebugUnitTest`.
 
 The backend URL is the Gradle property `asos.baseUrl` in `gradle.properties`. For a local server (`php -S 127.0.0.1:8080 index.php`), set `asos.baseUrl=http://10.0.2.2:8080/` in `~/.gradle/gradle.properties` (local HTTP also needs a network security config for cleartext).
 
