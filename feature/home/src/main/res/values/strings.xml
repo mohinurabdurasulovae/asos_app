@@ -5,7 +5,7 @@
     <string name="home_greeting_format">%1$s,</string>
     <string name="home_notifications">Bildirishnomalar</string>
     <string name="home_notifications_unread">Bildirishnomalar, o‘qilmaganlari bor</string>
-    <string name="home_headline_start">Konstitutsiyani o‘qing, tushuning va </string>
+    <string name="home_headline_start">"Konstitutsiyani o‘qing, tushuning va "</string>
     <string name="home_headline_accent">hayotda qo‘llang.</string>
 
     <string name="home_search_placeholder">Modda, atama yoki vaziyat…</string>

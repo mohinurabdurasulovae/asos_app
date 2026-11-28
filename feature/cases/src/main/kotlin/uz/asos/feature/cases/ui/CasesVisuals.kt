@@ -26,12 +26,15 @@ internal object CasesPalette {
     val PersonaText = AsosColors.WarningOnLight
 }
 
-internal fun CaseTopic.tone(): AsosTone = when (this) {
-    CaseTopic.SHAXSIY_HAYOT -> AsosTones.Brand
-    CaseTopic.TALIM -> AsosTones.Teal
-    CaseTopic.MEHNAT -> AsosTones.Orange
-    CaseTopic.SUD -> AsosTones.Brand
-    CaseTopic.UY_JOY -> AsosTones.Pink
+/* Rang serverdagi `tone` dan olinadi; notanish qiymat bo'lsa — asosiy rang. */
+internal fun CaseTopic.tone(): AsosTone = when (tone) {
+    "teal" -> AsosTones.Teal
+    "orange" -> AsosTones.Orange
+    "pink" -> AsosTones.Pink
+    "purple" -> AsosTones.Purple
+    "navy" -> AsosTones.Navy
+    "neutral" -> AsosTones.Neutral
+    else -> AsosTones.Brand
 }
 
 @Composable

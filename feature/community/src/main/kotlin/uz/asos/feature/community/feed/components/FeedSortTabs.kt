@@ -1,9 +1,11 @@
 package uz.asos.feature.community.feed.components
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,8 +26,12 @@ internal fun FeedSortTabs(
     onSelect: (PostSort) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    /* To'rtta yorliq ekranga sig'masa, qatorni yon tomonga suramiz:
+     * aks holda oxirgisining matni bir necha qatorga bo'linib ketadi. */
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(AsosSpacing.s),
     ) {
         PostSort.entries.forEach { sort ->
@@ -40,6 +46,8 @@ internal fun FeedSortTabs(
                     text = stringResource(sort.labelRes()),
                     style = AsosTextStyles.Segment,
                     color = if (isSelected) AsosColors.Brand600 else AsosColors.Text2,
+                    maxLines = 1,
+                    softWrap = false,
                     modifier = Modifier.padding(
                         horizontal = AsosSpacing.m,
                         vertical = AsosSpacing.s,

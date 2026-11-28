@@ -7,5 +7,8 @@ interface BookmarkRepository {
 
     suspend fun saveArticle(articleId: Int): AsosResult<Unit>
 
+    /** Kazus raqami bo'yicha saqlaydi (server `caseNumber` ni o'zi id ga aylantiradi). */
+    suspend fun saveCase(caseNumber: Int): AsosResult<Unit>
+
     suspend fun remove(type: BookmarkType, id: Int): AsosResult<Unit>
 }

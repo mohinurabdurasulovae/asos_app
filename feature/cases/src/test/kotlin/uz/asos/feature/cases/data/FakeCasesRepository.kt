@@ -8,10 +8,11 @@ import uz.asos.core.common.result.AsosResult
 import uz.asos.feature.cases.data.model.CaseItem
 import uz.asos.feature.cases.data.model.CaseProgress
 import uz.asos.feature.cases.data.model.CaseStatus
+import uz.asos.feature.cases.data.model.CaseTopic
 
 internal class FakeCasesRepository : CasesRepository {
 
-    var cases: List<CaseItem> = CasesSampleData.allCases
+    var cases: List<CaseItem> = CasesTestData.allCases
     var casesResult: AsosResult<List<CaseItem>>? = null
 
     var getCasesCalls = 0
@@ -21,7 +22,7 @@ internal class FakeCasesRepository : CasesRepository {
     var bookmarkCalls = 0
 
     private val progress = MutableStateFlow(
-        CasesSampleData.allCases.associate { item ->
+        CasesTestData.allCases.associate { item ->
             val solved = item.initialStatus == CaseStatus.YECHILGAN
             item.id to CaseProgress(
                 selectedArticles = if (solved) item.correctArticleNumbers else emptySet(),
@@ -42,6 +43,8 @@ internal class FakeCasesRepository : CasesRepository {
         cases.firstOrNull { it.id == id }
             ?.let { AsosResult.Success(it) }
             ?: AsosResult.Error(message = "Kazus topilmadi", code = AsosErrorCode.NOT_FOUND)
+
+    override fun observeTopics(): Flow<List<CaseTopic>> = MutableStateFlow(CasesTestData.topics)
 
     override fun observeProgress(): Flow<Map<Int, CaseProgress>> = progress.asStateFlow()
 

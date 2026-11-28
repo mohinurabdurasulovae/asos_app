@@ -2,7 +2,7 @@
 <resources>
     <string name="auth_app_name">Asos</string>
     <string name="auth_logo_description">Asos logotipi</string>
-    <string name="auth_tagline_start">Konstitutsiyani o‘qing, tushuning va hayotda </string>
+    <string name="auth_tagline_start">"Konstitutsiyani o‘qing, tushuning va hayotda "</string>
     <string name="auth_tagline_accent">qo‘llang.</string>
     <string name="auth_step_read">O‘qing</string>
     <string name="auth_step_understand">Tushuning</string>
@@ -20,9 +20,9 @@
     <string name="auth_no_account">Akkauntingiz yo‘qmi?</string>
     <string name="auth_no_account_found">Bu manzil bo‘yicha akkaunt topilmadi.</string>
     <string name="auth_sign_up">Ro‘yxatdan o‘tish</string>
-    <string name="auth_terms_prefix">Davom etib, </string>
+    <string name="auth_terms_prefix">"Davom etib, "</string>
     <string name="auth_terms_link">Foydalanish shartlari</string>
-    <string name="auth_terms_middle"> va </string>
+    <string name="auth_terms_middle">" va "</string>
     <string name="auth_privacy_link">Maxfiylik siyosati</string>
     <string name="auth_terms_suffix">ga rozilik bildirasiz.</string>
 
@@ -39,7 +39,7 @@
     <string name="auth_dev_code">Sinov rejimi: kod %1$s</string>
 
     <string name="auth_back">Orqaga</string>
-    <string name="auth_register_tagline_start">Bir daqiqada </string>
+    <string name="auth_register_tagline_start">"Bir daqiqada "</string>
     <string name="auth_register_tagline_accent">akkaunt yarating.</string>
     <string name="auth_register_caption">Ism, email manzil va tasdiqlash kodi — boshqa hech narsa kerak emas.</string>
     <string name="auth_register_title">Ro‘yxatdan o‘tish</string>

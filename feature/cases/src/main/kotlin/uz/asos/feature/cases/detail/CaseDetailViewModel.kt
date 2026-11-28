@@ -124,6 +124,9 @@ class CaseDetailViewModel @Inject constructor(
             when (val result = casesRepository.checkSolution(id)) {
                 is AsosResult.Success -> {
                     progress = result.data
+                    /* Tekshiruvdan keyin to'g'ri moddalar va huquqshunos izohi
+                     * ochiladi — kazusni qaytadan o'qiymiz. */
+                    (casesRepository.getCase(id) as? AsosResult.Success)?.let { case = it.data }
                     render()
                     findNextCase(id)
                 }

@@ -29,6 +29,7 @@ class CasesViewModel @Inject constructor(
     init {
         load()
         observeProgress()
+        observeTopics()
     }
 
     fun onAction(action: CasesAction) {
@@ -69,6 +70,14 @@ class CasesViewModel @Inject constructor(
                         errorMessage = if (cases.isEmpty()) result.message else null,
                     )
                 }
+            }
+        }
+    }
+
+    private fun observeTopics() {
+        viewModelScope.launch {
+            casesRepository.observeTopics().collect { latest ->
+                _uiState.update { it.copy(topics = latest) }
             }
         }
     }

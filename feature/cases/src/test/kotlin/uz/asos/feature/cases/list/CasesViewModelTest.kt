@@ -9,10 +9,10 @@ import org.junit.Rule
 import org.junit.Test
 import uz.asos.core.common.result.AsosResult
 import uz.asos.core.testing.MainDispatcherRule
+import uz.asos.feature.cases.data.CasesTestData
 import uz.asos.feature.cases.data.FakeCasesRepository
 import uz.asos.feature.cases.data.model.CaseDifficulty
 import uz.asos.feature.cases.data.model.CaseStatus
-import uz.asos.feature.cases.data.model.CaseTopic
 
 class CasesViewModelTest {
 
@@ -49,10 +49,10 @@ class CasesViewModelTest {
     fun `topic filter keeps only that category`() {
         val vm = viewModel()
 
-        vm.onAction(CasesAction.OnTopicSelect(CaseTopic.TALIM))
+        vm.onAction(CasesAction.OnTopicSelect(CasesTestData.talim))
 
         val state = vm.uiState.value
-        assertTrue(state.cases.all { it.topic == CaseTopic.TALIM })
+        assertTrue(state.cases.all { it.topic == CasesTestData.talim })
         assertNull(state.featured)
     }
 
@@ -93,7 +93,7 @@ class CasesViewModelTest {
     @Test
     fun `clearing the filters brings every case back`() {
         val vm = viewModel()
-        vm.onAction(CasesAction.OnTopicSelect(CaseTopic.MEHNAT))
+        vm.onAction(CasesAction.OnTopicSelect(CasesTestData.mehnat))
         vm.onAction(CasesAction.OnOnlyBookmarkedChange(true))
 
         vm.onAction(CasesAction.OnClearFilters)

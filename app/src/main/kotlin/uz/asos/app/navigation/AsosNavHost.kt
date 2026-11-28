@@ -12,7 +12,6 @@ import uz.asos.app.ui.ComingSoonScreen
 import uz.asos.core.navigation.AsosRoute
 import uz.asos.core.navigation.BookmarksRoute
 import uz.asos.core.navigation.HomeRoute
-import uz.asos.core.navigation.SearchRoute
 import uz.asos.feature.auth.navigation.authScreens
 import uz.asos.feature.cases.navigation.casesScreens
 import uz.asos.feature.community.navigation.communityScreens
@@ -22,6 +21,7 @@ import uz.asos.feature.home.navigation.homeScreens
 import uz.asos.feature.learn.navigation.learnScreens
 import uz.asos.feature.legalhelp.navigation.legalHelpScreens
 import uz.asos.feature.profile.navigation.profileScreens
+import uz.asos.feature.search.navigation.searchScreens
 
 @Composable
 fun AsosNavHost(
@@ -45,8 +45,8 @@ fun AsosNavHost(
         communityScreens(navController = navController, onNavigate = onNavigate)
         legalHelpScreens(navController = navController, onNavigate = onNavigate)
         profileScreens(onNavigate = onNavigate)
+        searchScreens(navController = navController, onNavigate = onNavigate)
 
-        comingSoon<SearchRoute>(R.string.app_screen_search, onBack)
         comingSoon<BookmarksRoute>(R.string.app_screen_bookmarks, onBack)
     }
 }

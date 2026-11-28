@@ -36,6 +36,7 @@ dependencies {
     implementation(project(":feature:learn"))
     implementation(project(":feature:legalhelp"))
     implementation(project(":feature:profile"))
+    implementation(project(":feature:search"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

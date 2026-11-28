@@ -124,6 +124,7 @@ private fun CasesContent(
 
         item {
             CaseCategoryChips(
+                topics = uiState.topics,
                 selected = uiState.selectedTopic,
                 onSelect = { onAction(CasesAction.OnTopicSelect(it)) },
             )
@@ -165,7 +166,14 @@ private fun CasesContent(
     }
 }
 
+private val previewTopics = listOf(
+    CaseTopic(slug = "shaxsiy-hayot", label = "Shaxsiy hayot", tone = "brand"),
+    CaseTopic(slug = "talim", label = "Ta’lim", tone = "teal"),
+    CaseTopic(slug = "sud", label = "Sud", tone = "navy"),
+)
+
 private val previewState = CasesUiState(
+    topics = previewTopics,
     isLoading = false,
     featured = FeaturedCaseUi(
         id = 14,
@@ -174,7 +182,7 @@ private val previewState = CasesUiState(
         title = "Direktor va telefon",
         shortDescription = "Maktab direktori darsda olib qo‘yilgan telefondagi o‘quvchi " +
             "yozishmalarini o‘qib chiqdi. U haqmi?",
-        topic = CaseTopic.SHAXSIY_HAYOT,
+        topic = previewTopics[0],
         difficulty = CaseDifficulty.ORTA,
         durationLabel = "≈ 6 daqiqa",
         progressFraction = 0.66f,
@@ -186,7 +194,7 @@ private val previewState = CasesUiState(
             numberLabel = "№ 13",
             title = "Inklyuziv sinf",
             shortDescription = "Maktab eshitishida muammosi bor qizni qabul qilishdan bosh tortdi.",
-            topic = CaseTopic.TALIM,
+            topic = previewTopics[1],
             difficulty = CaseDifficulty.OSON,
             status = CaseStatus.YECHILGAN,
         ),
@@ -196,7 +204,7 @@ private val previewState = CasesUiState(
             title = "Qirq sakkiz soat",
             shortDescription = "Akasi ikki kundan beri sud qarorisiz ushlab turilibdi. " +
                 "Oila nima qila oladi?",
-            topic = CaseTopic.SUD,
+            topic = previewTopics[2],
             difficulty = CaseDifficulty.MURAKKAB,
             status = CaseStatus.YANGI,
         ),
@@ -217,7 +225,7 @@ private fun CasesScreenEmptyPreview() {
             uiState = previewState.copy(
                 featured = null,
                 cases = emptyList(),
-                selectedTopic = CaseTopic.MEHNAT,
+                selectedTopic = previewTopics[1],
                 onlyBookmarked = true,
             ),
             onAction = {},

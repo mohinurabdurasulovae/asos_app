@@ -24,6 +24,7 @@ import uz.asos.feature.cases.data.model.CaseTopic
 
 @Composable
 internal fun CaseCategoryChips(
+    topics: List<CaseTopic>,
     selected: CaseTopic?,
     onSelect: (CaseTopic?) -> Unit,
     modifier: Modifier = Modifier,
@@ -39,7 +40,7 @@ internal fun CaseCategoryChips(
             isSelected = selected == null,
             onClick = { onSelect(null) },
         )
-        CaseTopic.entries.forEach { topic ->
+        topics.forEach { topic ->
             TopicChip(
                 label = topic.label,
                 isSelected = selected == topic,

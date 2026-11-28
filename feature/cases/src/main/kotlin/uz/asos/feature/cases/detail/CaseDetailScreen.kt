@@ -258,7 +258,7 @@ private val previewState = CaseDetailUiState(
     isLoading = false,
     titleLabel = "Kazus № 14",
     title = "Direktor va telefon",
-    topic = CaseTopic.SHAXSIY_HAYOT,
+    topic = CaseTopic(slug = "shaxsiy-hayot", label = "Shaxsiy hayot", tone = "brand"),
     difficulty = CaseDifficulty.ORTA,
     persona = PersonaUi(initials = "T", name = "Temur, 16 yosh", subtitle = "10-sinf o‘quvchisi"),
     storyText = "Dars paytida Temurning telefoni jiringlab qoldi. O‘qituvchi telefonni olib, " +

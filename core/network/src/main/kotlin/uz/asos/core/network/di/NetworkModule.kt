@@ -12,10 +12,12 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import uz.asos.core.network.AsosApiConfig
 import uz.asos.core.network.BuildConfig
+import uz.asos.core.network.api.CasesApi
 import uz.asos.core.network.api.CommunityApi
 import uz.asos.core.network.api.ConstitutionApi
 import uz.asos.core.network.api.DictionaryApi
 import uz.asos.core.network.api.LearningApi
+import uz.asos.core.network.api.SearchApi
 import uz.asos.core.network.api.LegalHelpApi
 import uz.asos.core.network.api.UserApi
 import uz.asos.core.network.interceptor.AuthInterceptor
@@ -96,4 +98,14 @@ object NetworkModule {
     @Singleton
     fun providesCommunityApi(retrofit: Retrofit): CommunityApi =
         retrofit.create(CommunityApi::class.java)
+
+    @Provides
+    @Singleton
+    fun providesSearchApi(retrofit: Retrofit): SearchApi =
+        retrofit.create(SearchApi::class.java)
+
+    @Provides
+    @Singleton
+    fun providesCasesApi(retrofit: Retrofit): CasesApi =
+        retrofit.create(CasesApi::class.java)
 }

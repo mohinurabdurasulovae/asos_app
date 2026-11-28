@@ -7,6 +7,7 @@ import uz.asos.feature.cases.data.model.CaseTopic
 data class CasesUiState(
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
+    val topics: List<CaseTopic> = emptyList(),
     val selectedTopic: CaseTopic? = null,
     val selectedDifficulty: CaseDifficulty? = null,
     val statusFilter: CaseStatus? = null,
