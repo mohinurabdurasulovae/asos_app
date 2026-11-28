@@ -32,9 +32,13 @@ include(":core:testing")
 
 include(":feature:constitution")
 include(":feature:legalhelp")
+include(":feature:learn")
+include(":feature:auth")
+include(":feature:home")
+include(":feature:profile")
+include(":feature:community")
 
 // Still placeholders (their build.gradle.kts files are empty). Add each line when the
 // work package lands, together with the module's dependency in app/build.gradle.kts:
 //   :core:database   :core:domain
-//   :feature:auth    :feature:home       :feature:dictionary   :feature:learn
-//   :feature:cases   :feature:community  :feature:profile
+//   :feature:dictionary   :feature:cases

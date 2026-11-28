@@ -1,6 +1,14 @@
-// :feature:home  ·  WP-04
-// PLACEHOLDER: build configuration goes here.
-//
-// Apply the convention plugin: asos.android.feature (brings Compose, Hilt, core:designsystem, core:ui, core:navigation).
-// Extra dependencies: project(":core:domain"), project(":core:data").
+// :feature:home  ·  WP-11
+// Bosh sahifa: GET /v1/home in one call, daily question answered in place.
 // NEVER depend on another :feature:* module. Navigate through core:navigation routes.
+plugins {
+    alias(libs.plugins.asos.android.feature)
+}
+
+android {
+    namespace = "uz.asos.feature.home"
+}
+
+dependencies {
+    implementation(project(":core:data"))
+}

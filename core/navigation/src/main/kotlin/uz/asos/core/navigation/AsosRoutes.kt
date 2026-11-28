@@ -79,5 +79,8 @@ data class ArticleRoute(val key: String) : AsosRoute {
 /** Global search (screen TBD). */
 @Serializable data object SearchRoute : AsosRoute
 
-/** Saved items, Saqlanganlar (screen TBD). */
-@Serializable data object BookmarksRoute : AsosRoute
+/** Saved items, Saqlanganlar  ·  :feature:profile */
+@Serializable data class BookmarksRoute(
+    /** Tab to open first: article | post | term | case (BookmarkType.apiValue). */
+    val kind: String = "article",
+) : AsosRoute

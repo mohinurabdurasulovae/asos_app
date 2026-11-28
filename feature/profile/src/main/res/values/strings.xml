@@ -1,5 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Strings for :feature:profile. Prefix keys with 'profile_'. -->
-<!-- All user-facing text is Uzbek (Latin script). -->
+<!-- All user-facing text is Uzbek (Latin script). Use ‘ and ’ (not ʻ ʼ): the UI font has no ʻ ʼ. -->
 <resources>
+    <string name="profile_title">Profil</string>
+    <string name="profile_settings_button">Sozlamalar</string>
+    <string name="profile_level">%1$d-daraja · %2$s</string>
+    <string name="profile_stat_points">ball</string>
+    <string name="profile_stat_quizzes">test</string>
+    <string name="profile_stat_cases">kazus</string>
+
+    <string name="profile_guest_name">Mehmon</string>
+    <string name="profile_guest_subtitle">Natijalaringiz, ballaringiz va saqlanganlaringiz akkauntda turadi.</string>
+    <string name="profile_guest_action">Kirish yoki ro‘yxatdan o‘tish</string>
+
+    <string name="profile_week_title">Bu hafta</string>
+    <string name="profile_week_summary">%1$d daqiqa · %2$d kun faol</string>
+    <string name="profile_week_day">%1$s: %2$d daqiqa</string>
+    <string name="profile_next_level">%1$d-darajagacha</string>
+    <string name="profile_next_level_points">%1$s / %2$s ball</string>
+    <string name="profile_top_level">Eng yuqori daraja</string>
+
+    <string name="profile_achievements">Yutuqlar</string>
+    <string name="profile_achievements_count">%1$d / %2$d</string>
+    <string name="profile_achievement_locked">%1$s, hali olinmagan</string>
+
+    <string name="profile_saved">Saqlanganlar</string>
+    <string name="profile_saved_articles">Moddalar</string>
+    <string name="profile_saved_posts">Muhokamalar</string>
+    <string name="profile_saved_terms">Atamalar</string>
+    <string name="profile_saved_cases">Kazuslar</string>
+
+    <string name="profile_settings">Sozlamalar</string>
+    <string name="profile_personal_info">Shaxsiy ma’lumotlar</string>
+    <string name="profile_daily_reminders">Kunlik eslatmalar</string>
+    <string name="profile_language">Til</string>
+    <string name="profile_language_value">O‘zbekcha (lotin)</string>
+    <string name="profile_text_size">Matn o‘lchami</string>
+    <string name="profile_text_size_small">Kichik</string>
+    <string name="profile_text_size_medium">O‘rtacha</string>
+    <string name="profile_text_size_large">Katta</string>
+    <string name="profile_text_size_xlarge">Juda katta</string>
+    <string name="profile_privacy">Maxfiylik va xavfsizlik</string>
+    <string name="profile_logout">Chiqish</string>
+
+    <string name="profile_dialog_close">Yopish</string>
+    <string name="profile_dialog_cancel">Bekor qilish</string>
+    <string name="profile_logout_title">Akkauntdan chiqasizmi?</string>
+    <string name="profile_logout_message">Login va parolingiz shu qurilmada saqlanib qoladi — keyin yana kirishingiz mumkin.</string>
+    <string name="profile_info_name">Ism</string>
+    <string name="profile_info_login">Login</string>
+    <string name="profile_info_city">Shahar</string>
+    <string name="profile_info_empty">Ko‘rsatilmagan</string>
+    <string name="profile_privacy_message">Login va parolingiz faqat shu qurilmada saqlanadi: parolning o‘zi emas, undan olingan shifrlangan iz (PBKDF2) yoziladi. Serverga parol yuborilmaydi. Boshqa telefonda xuddi shu login va parol bilan ro‘yxatdan o‘tsangiz, o‘sha akkauntingiz ochiladi.</string>
+    <string name="profile_load_error_title">Profil yuklanmadi</string>
+
+    <!-- Saqlanganlar -->
+    <string name="profile_saved_back">Orqaga</string>
+    <string name="profile_saved_remove">Saqlanganlardan olib tashlash</string>
+    <string name="profile_saved_empty_title">Hozircha bo‘sh</string>
+    <string name="profile_saved_empty_message">Saqlash belgisini bosgan narsalaringiz shu yerda turadi.</string>
+    <string name="profile_saved_signin_title">Saqlanganlarni ko‘rish uchun kiring</string>
+    <string name="profile_saved_signin_message">Saqlagan moddalaringiz akkauntingizda turadi.</string>
+    <string name="profile_saved_load_error">Ro‘yxat yuklanmadi</string>
 </resources>
