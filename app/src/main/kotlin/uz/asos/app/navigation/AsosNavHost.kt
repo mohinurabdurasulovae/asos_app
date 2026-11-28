@@ -6,7 +6,7 @@
  *
  * Implemented features: home (Bosh sahifa), constitution (Konstitutsiya, Modda), learn
  * (O‘rganish, Test savoli), profile (Profil, Saqlanganlar), auth (Kirish), legalhelp
- * (Huquqiy yordam, Chat). Every other route shows ComingSoonScreen so navigation from the
+ * (Huquqiy yordam, Chat), community (Hamjamiyat, Muhokama). Every other route shows ComingSoonScreen so navigation from the
  * finished screens never crashes. When a feature lands, replace its comingSoon(...) lines.
  *
  * Start destination: Bosh sahifa (HomeRoute). Guests can browse; screens that need an account
@@ -26,13 +26,12 @@ import uz.asos.app.ui.ComingSoonScreen
 import uz.asos.core.navigation.AsosRoute
 import uz.asos.core.navigation.CaseRoute
 import uz.asos.core.navigation.CasesRoute
-import uz.asos.core.navigation.CommunityRoute
 import uz.asos.core.navigation.DictionaryRoute
 import uz.asos.core.navigation.HomeRoute
-import uz.asos.core.navigation.PostRoute
 import uz.asos.core.navigation.SearchRoute
 import uz.asos.core.navigation.TopLevelDestination
 import uz.asos.feature.auth.navigation.authScreens
+import uz.asos.feature.community.navigation.communityScreens
 import uz.asos.feature.constitution.navigation.constitutionScreens
 import uz.asos.feature.home.navigation.homeScreens
 import uz.asos.feature.learn.navigation.learnScreens
@@ -63,13 +62,12 @@ fun AsosNavHost(
         profileScreens(navController = navController, onNavigate = onNavigate)
         authScreens(navController = navController, onNavigate = onNavigate)
         legalHelpScreens(navController = navController, onNavigate = onNavigate)
+        communityScreens(navController = navController, onNavigate = onNavigate)
 
         // Not built yet ------------------------------------------------------------------
         comingSoon<DictionaryRoute>(R.string.app_screen_dictionary, onBack)
         comingSoon<CasesRoute>(R.string.app_screen_cases, onBack)
         comingSoon<CaseRoute>(R.string.app_screen_case, onBack)
-        comingSoon<CommunityRoute>(R.string.app_screen_community, onBack = null)
-        comingSoon<PostRoute>(R.string.app_screen_post, onBack)
         comingSoon<SearchRoute>(R.string.app_screen_search, onBack)
     }
 }

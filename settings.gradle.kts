@@ -36,8 +36,9 @@ include(":feature:learn")
 include(":feature:auth")
 include(":feature:home")
 include(":feature:profile")
+include(":feature:community")
 
 // Still placeholders (their build.gradle.kts files are empty). Add each line when the
 // work package lands, together with the module's dependency in app/build.gradle.kts:
 //   :core:database   :core:domain
-//   :feature:dictionary   :feature:cases   :feature:community
+//   :feature:dictionary   :feature:cases

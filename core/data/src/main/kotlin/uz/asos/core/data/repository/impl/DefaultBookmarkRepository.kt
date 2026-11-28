@@ -45,6 +45,10 @@ internal class DefaultBookmarkRepository @Inject constructor(
         }.mapSuccess { }
     }
 
+    override suspend fun save(type: BookmarkType, targetId: Int): AsosResult<Unit> = withContext(ioDispatcher) {
+        apiCaller.call { userApi.addBookmark(BookmarkRequestDto(kind = type.apiValue, targetId = targetId)) }.mapSuccess { }
+    }
+
     override suspend fun list(type: BookmarkType, page: Int): AsosResult<SavedPage> = withContext(ioDispatcher) {
         apiCaller.call { userApi.getBookmarks(kind = type.apiValue, page = page) }
             .mapSuccess { it.asSavedPage(type) }

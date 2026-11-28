@@ -19,6 +19,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import uz.asos.core.network.AsosApiConfig
 import uz.asos.core.network.BuildConfig
 import uz.asos.core.network.api.AuthApi
+import uz.asos.core.network.api.CommunityApi
 import uz.asos.core.network.api.ConstitutionApi
 import uz.asos.core.network.api.HomeApi
 import uz.asos.core.network.api.LearningApi
@@ -102,4 +103,9 @@ object NetworkModule {
     @Singleton
     fun providesHomeApi(retrofit: Retrofit): HomeApi =
         retrofit.create(HomeApi::class.java)
+
+    @Provides
+    @Singleton
+    fun providesCommunityApi(retrofit: Retrofit): CommunityApi =
+        retrofit.create(CommunityApi::class.java)
 }

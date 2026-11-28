@@ -13,6 +13,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import uz.asos.core.data.repository.AuthRepository
 import uz.asos.core.data.repository.BookmarkRepository
+import uz.asos.core.data.repository.CommunityRepository
 import uz.asos.core.data.repository.ConstitutionRepository
 import uz.asos.core.data.repository.HomeRepository
 import uz.asos.core.data.repository.LearningRepository
@@ -20,6 +21,7 @@ import uz.asos.core.data.repository.LegalHelpRepository
 import uz.asos.core.data.repository.UserRepository
 import uz.asos.core.data.repository.impl.DefaultAuthRepository
 import uz.asos.core.data.repository.impl.DefaultBookmarkRepository
+import uz.asos.core.data.repository.impl.DefaultCommunityRepository
 import uz.asos.core.data.repository.impl.DefaultConstitutionRepository
 import uz.asos.core.data.repository.impl.DefaultHomeRepository
 import uz.asos.core.data.repository.impl.DefaultLearningRepository
@@ -58,4 +60,8 @@ internal abstract class DataModule {
     @Binds
     @Singleton
     abstract fun bindsHomeRepository(impl: DefaultHomeRepository): HomeRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindsCommunityRepository(impl: DefaultCommunityRepository): CommunityRepository
 }

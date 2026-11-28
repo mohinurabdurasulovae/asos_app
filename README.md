@@ -4,7 +4,7 @@
 
 Android app (Kotlin + Jetpack Compose, MVVM) that makes the Constitution of the Republic of Uzbekistan (2023 edition) easy to read, understand and use. UI language: Uzbek (Latin).
 
-> **Status:** connected to the live API: **Bosh sahifa**, **Konstitutsiya**, **Modda**, **O‘rganish**, **Test savoli**, **Profil**, **Saqlanganlar**, **Kirish / Ro‘yxatdan o‘tish** (login + password, see `feature/auth/README.md`) and **Huquqiy yordam** + **Chat**. Still placeholders (they open a "Tez orada" screen): Lug‘at, Kazuslar / Kazus, Hamjamiyat / Muhokama, global Qidiruv.
+> **Status:** connected to the live API: **Bosh sahifa**, **Konstitutsiya**, **Modda**, **O‘rganish**, **Test savoli**, **Profil**, **Saqlanganlar**, **Kirish / Ro‘yxatdan o‘tish** (login + password, see `feature/auth/README.md`), **Huquqiy yordam** + **Chat**, and **Hamjamiyat** + **Muhokama** (see `feature/community/README.md`). Still placeholders (they open a "Tez orada" screen): Lug‘at, Kazuslar / Kazus, global Qidiruv.
 
 ## Run it
 

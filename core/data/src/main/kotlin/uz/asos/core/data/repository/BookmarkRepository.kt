@@ -30,6 +30,9 @@ interface BookmarkRepository {
     /** POST /v1/me/bookmarks { kind: "article", articleNumber } (e.g. Kun moddasi on Home). */
     suspend fun saveArticleNumber(number: Int): AsosResult<Unit>
 
+    /** POST /v1/me/bookmarks { kind, targetId } — e.g. a post in Hamjamiyat (WP-12). */
+    suspend fun save(type: BookmarkType, targetId: Int): AsosResult<Unit>
+
     /** GET /v1/me/bookmarks?kind=… — the Saqlanganlar list for one kind. */
     suspend fun list(type: BookmarkType, page: Int = 1): AsosResult<SavedPage>
 }

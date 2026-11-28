@@ -35,6 +35,7 @@ dependencies {
     implementation(project(":feature:auth"))
     implementation(project(":feature:home"))
     implementation(project(":feature:profile"))
+    implementation(project(":feature:community"))
     // Add the other features here as they land: :feature:dictionary, :feature:cases, ...
 
     implementation(libs.androidx.core.ktx)

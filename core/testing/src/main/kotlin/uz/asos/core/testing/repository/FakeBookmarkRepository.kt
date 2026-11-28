@@ -42,6 +42,13 @@ class FakeBookmarkRepository : BookmarkRepository {
         return result
     }
 
+    val saved = mutableListOf<Pair<BookmarkType, Int>>()
+
+    override suspend fun save(type: BookmarkType, targetId: Int): AsosResult<Unit> {
+        saved += type to targetId
+        return result
+    }
+
     override suspend fun list(type: BookmarkType, page: Int): AsosResult<SavedPage> =
         lists[type] ?: AsosResult.Success(SavedPage(items = emptyList(), counts = ProfileSampleData.bookmarkCounts, hasMore = false))
 }
