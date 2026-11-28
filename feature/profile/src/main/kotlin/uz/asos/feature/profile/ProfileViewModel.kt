@@ -50,9 +50,9 @@ class ProfileViewModel @Inject constructor(
             ProfileAction.OnPrivacyClick,
             ProfileAction.OnSettingsClick,
             -> _uiState.update { it.copy(notice = NOT_READY) }
+            ProfileAction.OnLogoutClick -> viewModelScope.launch { authRepository.signOut() }
             ProfileAction.OnAchievementsClick,
             is ProfileAction.OnSavedClick,
-            ProfileAction.OnLogoutClick,
             ProfileAction.OnSignInClick,
             -> Unit
         }

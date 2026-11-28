@@ -1,9 +1,12 @@
 package uz.asos.core.data.repository
 
 import uz.asos.core.common.result.AsosResult
+import uz.asos.core.model.user.Bookmark
 import uz.asos.core.model.user.BookmarkType
 
 interface BookmarkRepository {
+
+    suspend fun getBookmarks(type: BookmarkType): AsosResult<List<Bookmark>>
 
     suspend fun saveArticle(articleId: Int): AsosResult<Unit>
 

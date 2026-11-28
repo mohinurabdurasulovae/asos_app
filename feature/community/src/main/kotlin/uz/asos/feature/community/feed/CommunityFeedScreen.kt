@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import uz.asos.core.designsystem.icon.AsosIcons
 import uz.asos.core.designsystem.theme.AsosColors
 import uz.asos.core.designsystem.theme.AsosSpacing
@@ -43,6 +45,8 @@ import uz.asos.feature.community.feed.components.CommunityTopBar
 import uz.asos.feature.community.feed.components.CommunityTopicChips
 import uz.asos.feature.community.feed.components.FeedSortTabs
 import uz.asos.feature.community.feed.components.PostCard
+
+private const val NoticeMillis = 2_500L
 
 @Composable
 internal fun CommunityFeedRoute(
@@ -114,6 +118,11 @@ internal fun CommunityFeedScreen(
         }
 
         uiState.notice?.let { notice ->
+            /* Xabar o'zi yo'qolsin — foydalanuvchi uni yopib yurmasin. */
+            LaunchedEffect(notice) {
+                delay(NoticeMillis)
+                onAction(CommunityFeedAction.OnNoticeDismiss)
+            }
             Snackbar(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

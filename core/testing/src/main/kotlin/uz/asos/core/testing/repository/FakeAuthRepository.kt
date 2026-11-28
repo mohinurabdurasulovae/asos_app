@@ -10,6 +10,13 @@ class FakeAuthRepository(signedIn: Boolean = false) : AuthRepository {
 
     override val isSignedIn: Flow<Boolean> = state
 
+    var signOutCalls = 0
+
+    override suspend fun signOut() {
+        signOutCalls++
+        state.value = false
+    }
+
     fun setSignedIn(signedIn: Boolean) {
         state.value = signedIn
     }

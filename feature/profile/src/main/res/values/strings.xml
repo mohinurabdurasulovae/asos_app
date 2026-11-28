@@ -42,4 +42,12 @@
     <string name="profile_guest_message">Natijalaringiz, yutuqlaringiz va saqlanganlar shu yerda saqlanadi.</string>
     <string name="profile_guest_action">Kirish</string>
     <string name="profile_load_error_title">Profilni yuklab bo‘lmadi</string>
+    <string name="profile_saved_title">Saqlanganlar</string>
+    <string name="profile_saved_back">Orqaga</string>
+    <string name="profile_saved_tab_articles">Moddalar</string>
+    <string name="profile_saved_tab_cases">Kazuslar</string>
+    <string name="profile_saved_remove">Saqlanganlardan olib tashlash</string>
+    <string name="profile_saved_empty_title">Hali hech narsa saqlanmagan</string>
+    <string name="profile_saved_empty_articles">Moddani o‘qiyotganda xatcho‘p belgisini bosing — u shu yerda turadi.</string>
+    <string name="profile_saved_empty_cases">Kazusni ochib xatcho‘p belgisini bosing — u shu yerda turadi.</string>
 </resources>

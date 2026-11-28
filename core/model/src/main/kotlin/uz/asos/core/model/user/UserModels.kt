@@ -117,3 +117,12 @@ data class UserProfile(
     val achievements: List<Achievement>,
     val bookmarks: BookmarkCounts,
 )
+
+/** Saqlangan yozuv. Sarlavha va izoh turiga qarab turlicha to'ladi. */
+data class Bookmark(
+    val id: Int,
+    val type: BookmarkType,
+    val number: Int?,
+    val title: String,
+    val subtitle: String,
+)

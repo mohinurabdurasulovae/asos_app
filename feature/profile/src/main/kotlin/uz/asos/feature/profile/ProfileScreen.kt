@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import uz.asos.core.designsystem.component.AsosButton
 import uz.asos.core.designsystem.icon.AsosIcons
 import uz.asos.core.designsystem.theme.AsosColors
@@ -40,6 +42,8 @@ import uz.asos.feature.profile.components.SavedItemsSection
 import uz.asos.feature.profile.components.SettingsSection
 import uz.asos.feature.profile.components.SheetChoice
 import uz.asos.feature.profile.components.label
+
+private const val NoticeMillis = 2_500L
 
 @Composable
 internal fun ProfileRoute(
@@ -62,7 +66,10 @@ internal fun ProfileRoute(
             when (action) {
                 is ProfileAction.OnSavedClick -> onOpenSaved(action.type)
                 ProfileAction.OnSignInClick -> onSignIn()
-                ProfileAction.OnLogoutClick -> onLogout()
+                ProfileAction.OnLogoutClick -> {
+                    viewModel.onAction(action)
+                    onLogout()
+                }
                 ProfileAction.OnAchievementsClick -> Unit
                 else -> viewModel.onAction(action)
             }
@@ -104,6 +111,11 @@ internal fun ProfileScreen(
         }
 
         uiState.notice?.let { notice ->
+            /* Xabar o'zi yo'qolsin — foydalanuvchi uni yopib yurmasin. */
+            LaunchedEffect(notice) {
+                delay(NoticeMillis)
+                onAction(ProfileAction.OnNoticeDismiss)
+            }
             Snackbar(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

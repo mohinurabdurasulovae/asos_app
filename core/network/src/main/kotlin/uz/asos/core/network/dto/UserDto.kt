@@ -93,6 +93,31 @@ data class AchievementsDto(
     val items: List<AchievementDto> = emptyList(),
 )
 
+/* Saqlanganlar ro'yxati: yozuv turiga qarab turli maydonlar keladi,
+ * shuning uchun hammasi ixtiyoriy. */
+@Serializable
+data class BookmarksResponseDto(
+    val ok: Boolean = true,
+    val kind: String = "",
+    val items: List<BookmarkItemDto> = emptyList(),
+    val counts: BookmarkCountsDto = BookmarkCountsDto(),
+    val meta: ListMetaDto? = null,
+)
+
+@Serializable
+data class BookmarkItemDto(
+    val id: Int = 0,
+    val kind: String? = null,
+    val number: Int? = null,
+    val slug: String? = null,
+    val title: String? = null,
+    val term: String? = null,
+    val shortDef: String? = null,
+    val teaser: String? = null,
+    val excerpt: String? = null,
+    val savedAt: String? = null,
+)
+
 @Serializable
 data class BookmarkCountsDto(
     val article: Int = 0,

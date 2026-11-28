@@ -16,6 +16,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import uz.asos.core.designsystem.theme.AsosColors
 import uz.asos.core.designsystem.theme.AsosSpacing
 import uz.asos.core.designsystem.theme.AsosTextStyles
@@ -37,6 +39,8 @@ import uz.asos.feature.community.post.components.PostHeader
 import uz.asos.feature.community.post.components.PostTopBar
 import uz.asos.feature.community.post.components.ReplyComposer
 import uz.asos.feature.community.post.components.ReplyThread
+
+private const val NoticeMillis = 2_500L
 
 @Composable
 internal fun PostDetailRoute(
@@ -197,6 +201,11 @@ internal fun PostDetailScreen(
         }
 
         uiState.notice?.let { notice ->
+            /* Xabar o'zi yo'qolsin — foydalanuvchi uni yopib yurmasin. */
+            LaunchedEffect(notice) {
+                delay(NoticeMillis)
+                onAction(PostDetailAction.OnNoticeDismiss)
+            }
             Snackbar(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
