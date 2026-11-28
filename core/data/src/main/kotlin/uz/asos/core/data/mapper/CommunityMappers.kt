@@ -1,69 +1,68 @@
+/*
+ * CommunityMappers.kt
+ * Module: :core:data   ·   Work package: WP-12
+ *
+ * DTO → core:model mappers for Hamjamiyat.
+ */
 package uz.asos.core.data.mapper
 
-import uz.asos.core.model.community.ArticleRef
-import uz.asos.core.model.community.Author
-import uz.asos.core.model.community.BestAnswerPreview
+import uz.asos.core.model.community.BestAnswer
 import uz.asos.core.model.community.Comment
-import uz.asos.core.model.community.CommunityTopic
-import uz.asos.core.model.community.LawyerBadge
-import uz.asos.core.model.community.Post
+import uz.asos.core.model.community.Community
+import uz.asos.core.model.community.CommunityRef
+import uz.asos.core.model.community.PostAuthor
 import uz.asos.core.model.community.PostDetail
 import uz.asos.core.model.community.PostStatus
-import uz.asos.core.model.community.PostsPage
-import uz.asos.core.model.community.VoteState
-import uz.asos.core.network.dto.ArticleRefDto
-import uz.asos.core.network.dto.AuthorDto
-import uz.asos.core.network.dto.BestAnswerDto
+import uz.asos.core.model.community.PostSummary
 import uz.asos.core.network.dto.CommentDto
 import uz.asos.core.network.dto.CommunityDto
-import uz.asos.core.network.dto.LawyerBadgeDto
+import uz.asos.core.network.dto.PostAuthorDto
 import uz.asos.core.network.dto.PostBriefDto
-import uz.asos.core.network.dto.PostDto
-import uz.asos.core.network.dto.PostsResponseDto
 
-internal fun PostsResponseDto.asModel(communities: List<CommunityTopic> = emptyList()) = PostsPage(
-    posts = items.map { it.asModel() },
-    communities = communities,
-    page = meta?.page ?: 1,
-    total = meta?.total ?: items.size,
-    hasMore = meta?.hasMore ?: false,
+internal fun CommunityDto.asModel() = Community(
+    id = id,
+    slug = slug,
+    title = title,
+    description = description?.takeIf { it.isNotBlank() },
+    tone = tone,
+    memberCount = memberCount,
+    postCount = postCount,
+    isMember = isMember,
 )
 
-internal fun PostBriefDto.asModel() = Post(
+internal fun PostAuthorDto.asModel() = PostAuthor(
+    id = id.takeUnless { isAnonymous },
+    name = if (isAnonymous) "Anonim" else name.ifBlank { username ?: "Anonim" },
+    initials = initials.ifBlank { initialsOf(name) },
+    isAnonymous = isAnonymous,
+    isLawyer = isLawyer,
+    lawyerId = lawyerId,
+    isVerified = isVerified,
+)
+
+internal fun PostBriefDto.asModel() = PostSummary(
     id = id,
     title = title,
-    excerpt = excerpt,
-    tags = tags,
+    excerpt = excerpt?.takeIf { it.isNotBlank() } ?: body?.take(EXCERPT_LENGTH)?.takeIf { it.isNotBlank() },
+    tags = tags.filter { it.isNotBlank() },
     upvotes = upvotes,
     commentCount = commentCount,
     status = PostStatus.fromApi(status),
     createdAt = createdAt,
     author = author.asModel(),
-    community = community?.asModel(),
-    article = article?.asCommunityArticle(),
-    bestAnswer = bestAnswer?.asModel(),
-    myVote = VoteState.fromApi(myVote),
+    community = community?.takeIf { it.slug.isNotBlank() || it.title.isNotBlank() }
+        ?.let { CommunityRef(slug = it.slug, title = it.title, tone = it.tone) },
+    article = article?.asModel(),
+    bestAnswer = bestAnswer?.takeIf { it.id > 0 && it.excerpt.isNotBlank() }?.let {
+        BestAnswer(id = it.id, excerpt = it.excerpt, isLawyer = it.isLawyer, authorName = it.authorName)
+    },
+    myVote = myVote.coerceIn(-1, 1),
     isSaved = isSaved,
 )
 
-internal fun PostDto.asModel() = PostDetail(
-    post = Post(
-        id = id,
-        title = title,
-        excerpt = excerpt,
-        tags = tags,
-        upvotes = upvotes,
-        commentCount = commentCount,
-        status = PostStatus.fromApi(status),
-        createdAt = createdAt,
-        author = author.asModel(),
-        community = community?.asModel(),
-        article = article?.asCommunityArticle(),
-        bestAnswer = bestAnswer?.asModel(),
-        myVote = VoteState.fromApi(myVote),
-        isSaved = isSaved,
-    ),
-    body = body,
+internal fun PostBriefDto.asDetail() = PostDetail(
+    summary = asModel(),
+    body = body.orEmpty(),
     isMine = isMine,
     disclaimer = disclaimer?.takeIf { it.isNotBlank() },
     comments = comments.map { it.asModel() },
@@ -77,49 +76,13 @@ internal fun CommentDto.asModel(): Comment = Comment(
     upvotes = upvotes,
     isBest = isBest,
     isLawyer = isLawyer,
-    lawyer = lawyer?.asModel(),
-    replyCount = replyCount,
+    lawyerSpecialties = lawyer?.specialties.orEmpty(),
     createdAt = createdAt,
     author = author.asModel(),
-    article = article?.asCommunityArticle(),
+    article = article?.asModel(),
     isMine = isMine,
     replies = replies.map { it.asModel() },
+    replyCount = maxOf(replyCount, replies.size),
 )
 
-internal fun AuthorDto.asModel() = Author(
-    id = id,
-    name = name,
-    username = username?.takeIf { it.isNotBlank() },
-    initials = initials,
-    avatarUrl = avatarUrl?.takeIf { it.isNotBlank() },
-    isAnonymous = isAnonymous,
-    isLawyer = isLawyer,
-    lawyerId = lawyerId,
-    isVerified = isVerified,
-)
-
-internal fun CommunityDto.asModel() = CommunityTopic(
-    slug = slug,
-    title = title,
-    tone = tone?.takeIf { it.isNotBlank() },
-    memberCount = memberCount,
-    isMember = isMember,
-)
-
-internal fun BestAnswerDto.asModel() = BestAnswerPreview(
-    id = id,
-    excerpt = excerpt,
-    isLawyer = isLawyer,
-    authorName = authorName,
-)
-
-internal fun LawyerBadgeDto.asModel() = LawyerBadge(
-    specialties = specialties,
-    years = years,
-)
-
-internal fun ArticleRefDto.asCommunityArticle() = ArticleRef(
-    number = number,
-    title = title,
-    slug = slug,
-)
+private const val EXCERPT_LENGTH = 180

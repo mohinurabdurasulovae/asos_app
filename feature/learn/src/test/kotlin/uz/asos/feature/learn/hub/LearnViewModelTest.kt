@@ -1,3 +1,7 @@
+/*
+ * LearnViewModelTest.kt
+ * Module: :feature:learn   ·   Work package: WP-07
+ */
 package uz.asos.feature.learn.hub
 
 import org.junit.Assert.assertEquals
@@ -61,12 +65,11 @@ class LearnViewModelTest {
     fun `keeps the user's level after a refresh`() {
         val vm = viewModel()
         vm.onAction(LearnAction.OnDifficultySelect(QuizDifficulty.HARD))
-        val callsBeforeResume = learning.hubCalls
 
         vm.onAction(LearnAction.OnResume)
 
         assertEquals(QuizDifficulty.HARD, vm.uiState.value.selectedDifficulty)
-        assertEquals(callsBeforeResume + 1, learning.hubCalls)
+        assertEquals(2, learning.hubCalls)
     }
 
     @Test

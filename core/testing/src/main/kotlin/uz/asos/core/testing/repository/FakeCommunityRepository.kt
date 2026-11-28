@@ -1,44 +1,50 @@
+/*
+ * FakeCommunityRepository.kt
+ * Module: :core:testing   ·   Work package: WP-12
+ *
+ * In-memory fake of CommunityRepository. Results can be swapped per test; calls are recorded.
+ */
 package uz.asos.core.testing.repository
 
 import uz.asos.core.common.result.AsosResult
 import uz.asos.core.data.repository.CommunityRepository
-import uz.asos.core.data.repository.VoteResult
 import uz.asos.core.model.community.Comment
-import uz.asos.core.model.community.CommunityTopic
+import uz.asos.core.model.community.CommentSort
+import uz.asos.core.model.community.Community
+import uz.asos.core.model.community.MembershipResult
+import uz.asos.core.model.community.NewPost
 import uz.asos.core.model.community.PostDetail
+import uz.asos.core.model.community.PostPage
 import uz.asos.core.model.community.PostSort
-import uz.asos.core.model.community.PostsPage
-import uz.asos.core.model.community.VoteState
+import uz.asos.core.model.community.VoteResult
 import uz.asos.core.testing.data.CommunitySampleData
 
 class FakeCommunityRepository : CommunityRepository {
 
-    var postsResult: AsosResult<PostsPage>? = null
-    var communitiesResult: AsosResult<List<CommunityTopic>> =
-        AsosResult.Success(CommunitySampleData.communities)
-    var postResult: AsosResult<PostDetail> = AsosResult.Success(CommunitySampleData.rentPostDetail)
-    var createResult: AsosResult<PostDetail> = AsosResult.Success(CommunitySampleData.rentPostDetail)
-    var voteResult: AsosResult<VoteResult>? = null
-    var commentResult: AsosResult<Comment?>? = null
-    var membershipResult: AsosResult<Boolean>? = null
+    var communitiesResult: AsosResult<List<Community>> = AsosResult.Success(CommunitySampleData.communities)
+    var postsResult: AsosResult<PostPage> = AsosResult.Success(CommunitySampleData.page)
+    var postResult: AsosResult<PostDetail> = AsosResult.Success(CommunitySampleData.detail)
+    var voteError: AsosResult.Error? = null
+    var commentError: AsosResult.Error? = null
+    var createResult: AsosResult<PostDetail>? = null
 
-    val requestedSorts = mutableListOf<PostSort>()
-    val requestedCommunities = mutableListOf<String?>()
-    val queries = mutableListOf<String?>()
-    val postVotes = mutableListOf<Pair<Int, VoteState>>()
-    val commentVotes = mutableListOf<Pair<Int, VoteState>>()
-    val createdPosts = mutableListOf<String>()
-    val addedComments = mutableListOf<Triple<Int, String, Int?>>()
-    val memberships = mutableListOf<Pair<String, Boolean>>()
-    private val postTallies = mutableMapOf<Int, Pair<Int, VoteState>>()
-    private val commentTallies = mutableMapOf<Int, Pair<Int, VoteState>>()
+    data class PostsCall(val community: String?, val sort: PostSort, val query: String?, val articleNumber: Int?, val page: Int)
 
-    var postsCalls = 0
-        private set
-    var postCalls = 0
-        private set
+    val postsCalls = mutableListOf<PostsCall>()
+    val postVotes = mutableListOf<Pair<Int, Int>>()
+    val commentVotes = mutableListOf<Pair<Int, Int>>()
+    val addedComments = mutableListOf<Triple<String, Int?, Boolean>>()
+    val createdPosts = mutableListOf<NewPost>()
+    val membershipCalls = mutableListOf<Pair<String, Boolean>>()
+    val commentSorts = mutableListOf<CommentSort>()
 
-    override suspend fun getCommunities(): AsosResult<List<CommunityTopic>> = communitiesResult
+    override suspend fun getCommunities(): AsosResult<List<Community>> = communitiesResult
+
+    override suspend fun setMembership(slug: String, join: Boolean): AsosResult<MembershipResult> {
+        membershipCalls += slug to join
+        val base = CommunitySampleData.communities.first { it.slug == slug }.memberCount
+        return AsosResult.Success(MembershipResult(isMember = join, memberCount = if (join) base + 1 else base))
+    }
 
     override suspend fun getPosts(
         communitySlug: String?,
@@ -46,115 +52,55 @@ class FakeCommunityRepository : CommunityRepository {
         query: String?,
         articleNumber: Int?,
         page: Int,
-    ): AsosResult<PostsPage> {
-        postsCalls++
-        requestedSorts += sort
-        requestedCommunities += communitySlug
-        queries += query
-        postsResult?.let { return it }
-
-        val matching = CommunitySampleData.posts
-            .filter { communitySlug == null || it.community?.slug == communitySlug }
-            .filter { query.isNullOrBlank() || it.title.contains(query, ignoreCase = true) }
-            .filter { articleNumber == null || it.article?.number == articleNumber }
-            .let { posts ->
-                when (sort) {
-                    PostSort.POPULAR -> posts.sortedByDescending { it.upvotes }
-                    PostSort.NEW -> posts.sortedByDescending { it.createdAt }
-                    PostSort.UNANSWERED -> posts.filter { it.bestAnswer == null }
-                    PostSort.SUBSCRIPTIONS -> posts.filter { it.community?.isMember == true }
-                }
-            }
-
-        return AsosResult.Success(
-            CommunitySampleData.feed.copy(
-                posts = matching,
-                page = page,
-                total = matching.size,
-                hasMore = false,
-            ),
-        )
+    ): AsosResult<PostPage> {
+        postsCalls += PostsCall(communitySlug, sort, query, articleNumber, page)
+        return postsResult
     }
 
-    override suspend fun getPost(id: Int): AsosResult<PostDetail> {
-        postCalls++
+    override suspend fun getPost(postId: Int, commentSort: CommentSort): AsosResult<PostDetail> {
+        commentSorts += commentSort
         return postResult
     }
 
-    override suspend fun createPost(
-        title: String,
-        body: String,
-        communitySlug: String?,
-        tags: List<String>,
-        isAnonymous: Boolean,
-        articleNumber: Int?,
-    ): AsosResult<PostDetail> {
-        createdPosts += title
-        return createResult
-    }
-
-    override suspend fun votePost(id: Int, vote: VoteState): AsosResult<VoteResult> {
-        postVotes += id to vote
-        voteResult?.let { return it }
-
-        val current = postTallies.getOrPut(id) {
-            val post = CommunitySampleData.posts.first { it.id == id }
-            post.upvotes to post.myVote
-        }
-        val tally = current.first + (vote.apiValue - current.second.apiValue) to vote
-        postTallies[id] = tally
-        return AsosResult.Success(VoteResult(upvotes = tally.first, myVote = tally.second))
-    }
-
-    override suspend fun voteComment(id: Int, vote: VoteState): AsosResult<VoteResult> {
-        commentVotes += id to vote
-        voteResult?.let { return it }
-
-        val current = commentTallies.getOrPut(id) {
-            (CommunitySampleData.rentPostDetail.comments.findById(id)?.upvotes ?: 0) to VoteState.NONE
-        }
-        val tally = current.first + (vote.apiValue - current.second.apiValue) to vote
-        commentTallies[id] = tally
-        return AsosResult.Success(VoteResult(upvotes = tally.first, myVote = tally.second))
-    }
-
-    override suspend fun addComment(
-        postId: Int,
-        body: String,
-        parentId: Int?,
-        isAnonymous: Boolean,
-    ): AsosResult<Comment?> {
-        addedComments += Triple(postId, body, parentId)
-        return commentResult ?: AsosResult.Success(
-            CommunitySampleData.lawyerAnswer.copy(
-                id = NEW_COMMENT_ID,
-                body = body,
-                parentId = parentId,
-                isBest = false,
-                isLawyer = false,
-                lawyer = null,
-                upvotes = 0,
+    override suspend fun createPost(post: NewPost): AsosResult<PostDetail> {
+        createdPosts += post
+        return createResult ?: AsosResult.Success(
+            CommunitySampleData.detail.copy(
+                summary = CommunitySampleData.detail.summary.copy(id = 999, title = post.title),
+                body = post.body,
                 isMine = true,
-                author = if (isAnonymous) {
-                    CommunitySampleData.anonymous
-                } else {
-                    CommunitySampleData.kamola
-                },
+                comments = emptyList(),
             ),
         )
     }
 
-    override suspend fun setMembership(slug: String, join: Boolean): AsosResult<Boolean> {
-        memberships += slug to join
-        return membershipResult ?: AsosResult.Success(join)
+    override suspend fun votePost(postId: Int, value: Int): AsosResult<VoteResult> {
+        postVotes += postId to value
+        voteError?.let { return it }
+        val base = CommunitySampleData.posts.firstOrNull { it.id == postId }
+        val start = (base?.upvotes ?: 0) - (base?.myVote ?: 0)
+        return AsosResult.Success(VoteResult(upvotes = start + value, myVote = value))
     }
 
-    private companion object {
-        const val NEW_COMMENT_ID = 99
+    override suspend fun addComment(postId: Int, body: String, parentId: Int?, isAnonymous: Boolean): AsosResult<Comment> {
+        addedComments += Triple(body, parentId, isAnonymous)
+        commentError?.let { return it }
+        return AsosResult.Success(
+            CommunitySampleData.reply.copy(
+                id = 900 + addedComments.size,
+                parentId = parentId,
+                body = body,
+                author = if (isAnonymous) CommunitySampleData.anonymous else CommunitySampleData.reply.author,
+                isLawyer = false,
+                isMine = true,
+                upvotes = 0,
+            ),
+        )
+    }
+
+    override suspend fun voteComment(commentId: Int, value: Int): AsosResult<VoteResult> {
+        commentVotes += commentId to value
+        voteError?.let { return it }
+        return AsosResult.Success(VoteResult(upvotes = 96 + value, myVote = value))
     }
 }
-
-private fun List<Comment>.findById(id: Int): Comment? =
-    firstNotNullOfOrNull { comment ->
-        if (comment.id == id) comment else comment.replies.findById(id)
-    }

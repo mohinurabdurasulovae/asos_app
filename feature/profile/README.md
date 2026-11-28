@@ -1,47 +1,35 @@
-# :feature:profile · Profil
+# :feature:profile · Profil + Saqlanganlar
 
-**Work package:** WP-11. Owner: _assign a name here_
+**Work package:** WP-11
 
 | Screen | Design artboard | Entry file | Route |
 |---|---|---|---|
-| Profil | `Profil.dc.html` | `ProfileScreen.kt` | `profile` |
+| Profil | `Profil.dc.html` | `ProfileScreen.kt` | `ProfileRoute` (tab) |
+| Saqlanganlar | — (built from Profil pieces) | `saved/SavedScreen.kt` | `BookmarksRoute(kind)` |
 
-Profil is a tab, so it has no back button. Guests see the sign-in card instead of a failed
-request, because `GET /v1/me/profile` needs a token.
+## API endpoints used
 
-## Folder layout
+| Endpoint | Used for |
+|---|---|
+| `GET /v1/me/profile` | Header, stats, "Bu hafta", level, achievements, saved counts |
+| `PATCH /v1/me` (`notifyDaily`) | "Kunlik eslatmalar" switch |
+| `POST /v1/auth/logout` | "Chiqish" (then the token is forgotten; the saved login stays) |
+| `GET /v1/me/bookmarks?kind=…` | Saqlanganlar list |
+| `DELETE /v1/me/bookmarks/{kind}/{id}` | Remove from Saqlanganlar |
 
-```
-profile/
-├── navigation/   public entry point: the only file the app module uses
-├── (root)/   ProfileScreen · ProfileViewModel · ProfileUiState · ProfileAction
-├── components/   ProfileHeader · StatsRow · WeeklyActivityChart · AchievementsGrid ·
-│                 SavedItemsSection · SettingsSection · ChoiceSheet
-```
+All need a token. Guests see a sign-in header and only the device settings (Til, Matn o‘lchami).
 
-## API endpoints used (through `core:data`'s UserRepository)
+## Settings
 
-- `GET /v1/me/profile` — the whole screen in one call: user, stats, week, daily goal,
-  achievements and the saved-item counts
-- `PATCH /v1/me` — the settings rows (language, text size, daily reminders)
+- **Shaxsiy ma’lumotlar** — name, login, city (read-only for now).
+- **Kunlik eslatmalar** — saved on the server; rolled back if the request fails.
+- **Til** — only O‘zbekcha (lotin) for now.
+- **Matn o‘lchami** — device setting, same as the Modda reader's "Aa".
+- **Maxfiylik va xavfsizlik** — explains how the login + password is stored.
+- **Chiqish** — asks first.
 
-See [`docs/api/openapi.yaml`](../../docs/api/openapi.yaml).
+## Done
 
-The reader text size is a device setting first (`core:datastore`), mirrored to the server, so
-it applies even when the call fails or the user is a guest.
-
-## Not built
-
-- "Shaxsiy ma'lumotlar" and "Maxfiylik va xavfsizlik" rows: no screens exist yet, so they
-  show a notice.
-- "Chiqish" navigates to Kirish; clearing the token belongs to `:feature:auth` (WP-03).
-- "Yutuqlar · Barchasi" has no full achievements screen yet.
-
-## Done when
-
-- [x] Screen matches the design artboard (spacing, colours, fonts, states)
-- [x] UiState covers loading, guest and error states
-- [x] Settings changes roll back when the server refuses them
-- [x] ViewModel unit tests pass
-- [x] Previews exist for the screen
-- [x] Only depends on `core:*` modules
+- [x] Profil matches the design artboard; Saqlanganlar uses the same look
+- [x] Loading, error, guest states; quiet refresh when coming back
+- [x] `ProfileViewModelTest`, `SavedViewModelTest`

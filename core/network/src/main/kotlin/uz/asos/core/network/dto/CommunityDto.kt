@@ -1,14 +1,12 @@
+/*
+ * CommunityDto.kt
+ * Module: :core:network   ·   Work package: WP-12
+ *
+ * DTOs for the Hamjamiyat tag of docs/api/openapi.yaml.
+ */
 package uz.asos.core.network.dto
 
 import kotlinx.serialization.Serializable
-
-@Serializable
-data class PostsResponseDto(
-    val ok: Boolean = true,
-    val items: List<PostBriefDto> = emptyList(),
-    val meta: ListMetaDto? = null,
-    val sort: String? = null,
-)
 
 @Serializable
 data class CommunitiesResponseDto(
@@ -21,17 +19,32 @@ data class CommunityDto(
     val id: Int = 0,
     val slug: String = "",
     val title: String = "",
-    val description: String = "",
+    val description: String? = null,
     val tone: String? = null,
-    val memberCount: Int? = null,
+    val memberCount: Int = 0,
     val postCount: Int = 0,
     val isMember: Boolean = false,
 )
 
 @Serializable
-data class AuthorDto(
+data class MembershipResponseDto(
+    val ok: Boolean = true,
+    val isMember: Boolean = false,
+    val memberCount: Int = 0,
+)
+
+@Serializable
+data class PostListResponseDto(
+    val ok: Boolean = true,
+    val sort: String? = null,
+    val items: List<PostBriefDto> = emptyList(),
+    val meta: ListMetaDto = ListMetaDto(),
+)
+
+@Serializable
+data class PostAuthorDto(
     val id: Int? = null,
-    val name: String = "",
+    val name: String = "Anonim",
     val username: String? = null,
     val initials: String = "",
     val avatarUrl: String? = null,
@@ -42,6 +55,13 @@ data class AuthorDto(
 )
 
 @Serializable
+data class PostCommunityRefDto(
+    val slug: String = "",
+    val title: String = "",
+    val tone: String? = null,
+)
+
+@Serializable
 data class BestAnswerDto(
     val id: Int = 0,
     val excerpt: String = "",
@@ -49,103 +69,68 @@ data class BestAnswerDto(
     val authorName: String = "",
 )
 
+/** PostBrief; GET /v1/posts/{id} returns the same fields plus body, isMine, disclaimer, comments. */
 @Serializable
 data class PostBriefDto(
-    val id: Int,
+    val id: Int = 0,
     val title: String = "",
-    val excerpt: String = "",
+    val excerpt: String? = null,
     val tags: List<String> = emptyList(),
     val upvotes: Int = 0,
     val commentCount: Int = 0,
-    val status: String? = null,
-    val createdAt: String = "",
-    val author: AuthorDto = AuthorDto(),
-    val community: CommunityDto? = null,
+    val status: String = "open",
+    val createdAt: String? = null,
+    val author: PostAuthorDto = PostAuthorDto(),
+    val community: PostCommunityRefDto? = null,
     val article: ArticleRefDto? = null,
     val bestAnswer: BestAnswerDto? = null,
     val myVote: Int = 0,
     val isSaved: Boolean = false,
-)
-
-@Serializable
-data class PostResponseDto(
-    val ok: Boolean = true,
-    val post: PostDto,
-)
-
-@Serializable
-data class PostDto(
-    val id: Int,
-    val title: String = "",
-    val excerpt: String = "",
-    val body: String = "",
-    val tags: List<String> = emptyList(),
-    val upvotes: Int = 0,
-    val commentCount: Int = 0,
-    val status: String? = null,
-    val createdAt: String = "",
-    val author: AuthorDto = AuthorDto(),
-    val community: CommunityDto? = null,
-    val article: ArticleRefDto? = null,
-    val bestAnswer: BestAnswerDto? = null,
-    val myVote: Int = 0,
-    val isSaved: Boolean = false,
+    // Post (detail) only:
+    val body: String? = null,
     val isMine: Boolean = false,
     val disclaimer: String? = null,
     val comments: List<CommentDto> = emptyList(),
 )
 
 @Serializable
-data class LawyerBadgeDto(
+data class PostResponseDto(
+    val ok: Boolean = true,
+    val post: PostBriefDto = PostBriefDto(),
+)
+
+@Serializable
+data class CommentLawyerDto(
     val specialties: List<String> = emptyList(),
-    val years: Int = 0,
+    val years: Int? = null,
 )
 
 @Serializable
 data class CommentDto(
-    val id: Int,
+    val id: Int = 0,
     val parentId: Int? = null,
     val body: String = "",
     val isDeleted: Boolean = false,
     val upvotes: Int = 0,
     val isBest: Boolean = false,
     val isLawyer: Boolean = false,
-    val lawyer: LawyerBadgeDto? = null,
+    val lawyer: CommentLawyerDto? = null,
     val replyCount: Int = 0,
-    val createdAt: String = "",
-    val author: AuthorDto = AuthorDto(),
+    val createdAt: String? = null,
+    val author: PostAuthorDto = PostAuthorDto(),
     val article: ArticleRefDto? = null,
     val isMine: Boolean = false,
     val replies: List<CommentDto> = emptyList(),
 )
 
 @Serializable
-data class CreatePostRequestDto(
-    val title: String,
-    val body: String,
-    val community: String? = null,
-    val tags: List<String> = emptyList(),
-    val isAnonymous: Boolean = false,
-    val articleNumber: Int? = null,
-)
-
-@Serializable
-data class CreateCommentRequestDto(
-    val body: String,
-    val parentId: Int? = null,
-    val isAnonymous: Boolean = false,
-)
-
-@Serializable
 data class CommentResponseDto(
     val ok: Boolean = true,
-    val comment: CommentDto? = null,
+    val comment: CommentDto = CommentDto(),
 )
 
 @Serializable
-data class VoteRequestDto(
-    val value: Int,
-)
+data class VoteRequestDto(val value: Int)
 
 @Serializable
 data class VoteResponseDto(
@@ -154,9 +139,21 @@ data class VoteResponseDto(
     val myVote: Int = 0,
 )
 
+/** Body of POST /v1/posts. Null fields are left out. */
 @Serializable
-data class JoinResponseDto(
-    val ok: Boolean = true,
-    val isMember: Boolean = false,
-    val memberCount: Int? = null,
+data class CreatePostRequestDto(
+    val title: String,
+    val body: String,
+    val community: String? = null,
+    val isAnonymous: Boolean = false,
+    val articleNumber: Int? = null,
+    val tags: List<String>? = null,
+)
+
+/** Body of POST /v1/posts/{id}/comments. */
+@Serializable
+data class CreateCommentRequestDto(
+    val body: String,
+    val parentId: Int? = null,
+    val isAnonymous: Boolean = false,
 )

@@ -1,3 +1,13 @@
+/*
+ * HomeViewModel.kt
+ * Module: :feature:home   ·   Work package: WP-11
+ * Screen: Bosh sahifa (design artboard: Main.dc.html)
+ *
+ * API used (through the repositories, see docs/api/openapi.yaml):
+ *  - GET  /v1/home                     the whole screen (guests get no user / continue)
+ *  - POST /v1/daily-question/answer    "Kunlik savol" answered in place (token required)
+ *  - POST /v1/me/bookmarks             "Saqlash" on Kun moddasi (articleNumber)
+ */
 package uz.asos.feature.home
 
 import androidx.lifecycle.ViewModel
@@ -15,27 +25,19 @@ import kotlinx.coroutines.launch
 import uz.asos.core.common.result.AsosResult
 import uz.asos.core.common.text.UzbekFormatters
 import uz.asos.core.data.repository.AuthRepository
-import uz.asos.core.model.constitution.Topic
-import uz.asos.feature.home.data.HomeRepository
-import uz.asos.feature.home.data.model.ArticleOfDay
-import uz.asos.feature.home.data.model.CaseOfWeek
-import uz.asos.feature.home.data.model.CaseStatus
-import uz.asos.feature.home.data.model.ContinueLearning
-import uz.asos.feature.home.data.model.DailyAnswer
-import uz.asos.feature.home.data.model.DailyQuestion
-import uz.asos.feature.home.data.model.HomeFeed
-import uz.asos.feature.home.data.model.PostHighlight
-import uz.asos.feature.home.data.model.PostStatus
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalDateTime
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
+import uz.asos.core.data.repository.BookmarkRepository
+import uz.asos.core.data.repository.HomeRepository
+import uz.asos.core.model.home.DailyQuestion
+import uz.asos.core.model.home.HomeFeed
+import uz.asos.core.model.home.HomePost
+import uz.asos.feature.home.ui.difficultyLabelUz
+import uz.asos.feature.home.ui.relativeTimeUz
 import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val homeRepository: HomeRepository,
+    private val bookmarkRepository: BookmarkRepository,
     private val authRepository: AuthRepository,
 ) : ViewModel() {
 
@@ -47,38 +49,10 @@ class HomeViewModel @Inject constructor(
 
     private var hasLoaded = false
     private var loadJob: Job? = null
-    private var dailyQuestion: DailyQuestion? = null
-    private var streakDays = 0
+    private var dailyShownAt = 0L
 
     init {
-        observeSession()
         load(showSkeleton = true)
-    }
-
-    fun onAction(action: HomeAction) {
-        when (action) {
-            HomeAction.OnRetry -> load(showSkeleton = true)
-            HomeAction.OnResume -> if (hasLoaded) load(showSkeleton = false)
-            HomeAction.OnSaveArticleClick -> saveArticleOfDay()
-            is HomeAction.OnQuizOptionClick -> answerDailyQuestion(action.optionId)
-            HomeAction.OnNotificationsClick -> send(HomeEvent.NotificationsComingSoon)
-            HomeAction.OnProfileClick,
-            HomeAction.OnSearchClick,
-            is HomeAction.OnArticleClick,
-            HomeAction.OnAllTopicsClick,
-            is HomeAction.OnTopicClick,
-            HomeAction.OnContinueAllClick,
-            is HomeAction.OnCaseClick,
-            HomeAction.OnLegalHelpClick,
-            HomeAction.OnDictionaryClick,
-            HomeAction.OnAssistantClick,
-            HomeAction.OnAllPostsClick,
-            is HomeAction.OnPostClick,
-            -> Unit
-        }
-    }
-
-    private fun observeSession() {
         viewModelScope.launch {
             authRepository.isSignedIn.collect { signedIn ->
                 val changed = _uiState.value.isSignedIn != signedIn
@@ -88,45 +62,103 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    fun onAction(action: HomeAction) {
+        when (action) {
+            HomeAction.OnRetry -> load(showSkeleton = true)
+            HomeAction.OnResume -> if (hasLoaded) load(showSkeleton = false)
+            HomeAction.OnSaveArticleOfDay -> saveArticleOfDay()
+            is HomeAction.OnDailyOptionClick -> answerDaily(action.optionId)
+            HomeAction.OnNotificationsClick -> viewModelScope.launch { _events.send(HomeEvent.Message(MSG_NOTIFICATIONS_SOON)) }
+            else -> Unit // navigation, handled by HomeRoute
+        }
+    }
+
     private fun load(showSkeleton: Boolean) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             if (showSkeleton) _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            when (val result = homeRepository.getHomeFeed()) {
+            when (val result = homeRepository.getHome()) {
                 is AsosResult.Success -> {
                     hasLoaded = true
-                    applyFeed(result.data)
+                    apply(result.data)
                 }
                 is AsosResult.Error -> _uiState.update {
-                    it.copy(isLoading = false, errorMessage = if (hasLoaded) null else result.message)
+                    it.copy(isLoading = false, errorMessage = if (it.hasContent) null else result.message)
                 }
             }
         }
     }
 
-    private fun applyFeed(feed: HomeFeed) {
-        dailyQuestion = feed.dailyQuestion
-        streakDays = feed.user?.streakDays ?: 0
-        val articleChanged = _uiState.value.articleOfDay?.articleKey != feed.articleOfDay?.number?.toString()
+    private fun apply(feed: HomeFeed) {
+        val user = feed.user
+        val previousDaily = _uiState.value.daily
+        val daily = feed.dailyQuestion?.toUi(streakDays = user?.streakDays ?: 0)
+            // Keep an answer the user just gave if the server still has the old state cached.
+            ?.let { fresh -> if (!fresh.isAnswered && previousDaily?.isAnswered == true && previousDaily.body == fresh.body) previousDaily else fresh }
+        if (daily != null && !daily.isAnswered) dailyShownAt = System.currentTimeMillis()
+
         _uiState.update { state ->
             state.copy(
                 isLoading = false,
                 errorMessage = null,
-                greeting = feed.greeting,
-                userName = feed.user?.name?.substringBefore(' ')?.takeIf { it.isNotBlank() },
-                initials = feed.user?.initials?.takeIf { it.isNotBlank() },
-                hasUnreadNotifications = feed.unreadNotifications > 0,
-                articleOfDay = feed.articleOfDay?.toUi(),
-                isArticleSaved = state.isArticleSaved && !articleChanged,
-                topics = feed.topics.take(TOPIC_TILES).map { it.toUi() },
-                continueReading = feed.continueLearning?.toUi(),
-                caseOfWeek = feed.caseOfWeek?.toUi(),
-                dailyQuiz = feed.dailyQuestion?.toUi(streakDays, submittingOptionId = null),
-                help = HelpUi(
-                    lawyersOnlineLabel = feed.lawyersOnline.takeIf { it > 0 }?.let { "$it advokat onlayn" },
-                    termOfDayLabel = feed.termOfDay?.let { "Kun atamasi: ${UzbekFormatters.display(it.term)}" },
+                header = HomeHeaderUi(
+                    greeting = UzbekFormatters.display(feed.greeting),
+                    name = user?.name?.substringBefore(' ')?.let(UzbekFormatters::display),
+                    initials = user?.initials,
+                    hasUnread = feed.unreadNotifications > 0,
                 ),
-                posts = feed.posts.map { it.toUi(Instant.now()) },
+                articleOfDay = feed.articleOfDay?.let {
+                    ArticleOfDayUi(
+                        number = it.number,
+                        quote = "“${it.quote.trim().trim('"', '“', '”')}”",
+                        partNo = it.partNo,
+                        chapterLine = listOfNotNull(
+                            it.chapterRoman?.let { roman -> UzbekFormatters.chapterLabel(roman) },
+                            it.chapterTitle?.let(UzbekFormatters::display),
+                        ).joinToString(" · ").ifBlank { null },
+                    )
+                },
+                isArticleSaved = if (state.articleOfDay?.number == feed.articleOfDay?.number) state.isArticleSaved else false,
+                topics = feed.topics.take(MAX_TOPICS).map {
+                    TopicTileUi(
+                        slug = it.slug,
+                        title = UzbekFormatters.display(it.title),
+                        countLabel = "${it.articleCount} modda",
+                        iconHint = listOfNotNull(it.icon, it.slug, it.title).joinToString(" "),
+                        tone = it.tone,
+                    )
+                },
+                continueReading = feed.continueReading?.let { card ->
+                    val target = card.nextArticleNumber ?: card.lastArticleNumber
+                    ContinueUi(
+                        title = card.chapterTitle?.let(UzbekFormatters::display) ?: UzbekFormatters.article(card.lastArticleNumber),
+                        subtitle = card.chapterRoman?.let { UzbekFormatters.chapterLabel(it) },
+                        progressLabel = "${card.chapterReadCount} / ${card.chapterArticleCount} modda o‘qildi",
+                        percent = card.chapterPercent.coerceIn(0, 100),
+                        nextLabel = buildString {
+                            append(if (card.nextArticleNumber != null) "Keyingi: " else "Davom etish: ")
+                            append(UzbekFormatters.article(target))
+                            card.nextArticleTitle?.let { append(" · ").append(UzbekFormatters.display(it)) }
+                            append(" →")
+                        },
+                        articleNumber = target,
+                    )
+                },
+                caseCard = feed.caseOfWeek?.takeIf { it.myStatus != "solved" }?.let { case ->
+                    CaseCardUi(
+                        key = case.slug.ifBlank { case.number.toString() },
+                        title = UzbekFormatters.display(case.title),
+                        stepLabel = case.myStep?.takeIf { it > 0 }?.let { "$it / $CASE_STEPS bosqich" },
+                        percent = (case.myPercent ?: ((case.myStep ?: 0) * 100 / CASE_STEPS)).coerceIn(0, 100),
+                    )
+                },
+                daily = daily,
+                help = HelpUi(
+                    lawyersOnline = feed.lawyersOnline,
+                    termOfDay = feed.termOfDay?.term?.let(UzbekFormatters::display),
+                    termSlug = feed.termOfDay?.slug.orEmpty(),
+                ),
+                posts = feed.communityPosts.take(MAX_POSTS).map { it.toUi() },
             )
         }
     }
@@ -135,13 +167,13 @@ class HomeViewModel @Inject constructor(
         val article = _uiState.value.articleOfDay ?: return
         if (_uiState.value.isArticleSaved) return
         if (!_uiState.value.isSignedIn) {
-            send(HomeEvent.SignInRequired)
+            viewModelScope.launch { _events.send(HomeEvent.Message(MSG_SIGN_IN_TO_SAVE)) }
             return
         }
         _uiState.update { it.copy(isArticleSaved = true) }
         viewModelScope.launch {
-            when (val result = homeRepository.saveArticleByNumber(article.articleKey.toInt())) {
-                is AsosResult.Success -> _events.send(HomeEvent.ArticleSaved)
+            when (val result = bookmarkRepository.saveArticleNumber(article.number)) {
+                is AsosResult.Success -> _events.send(HomeEvent.Message(MSG_SAVED))
                 is AsosResult.Error -> {
                     _uiState.update { it.copy(isArticleSaved = false) }
                     _events.send(HomeEvent.Message(result.message))
@@ -150,159 +182,82 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun answerDailyQuestion(optionId: Int) {
-        val question = dailyQuestion ?: return
-        val quiz = _uiState.value.dailyQuiz ?: return
-        if (quiz.isLocked) return
+    private fun answerDaily(optionId: Int) {
+        val daily = _uiState.value.daily ?: return
+        if (daily.isAnswered || daily.isSubmitting) return
         if (!_uiState.value.isSignedIn) {
-            send(HomeEvent.SignInRequired)
+            viewModelScope.launch { _events.send(HomeEvent.Message(MSG_SIGN_IN_TO_ANSWER)) }
             return
         }
-        _uiState.update { it.copy(dailyQuiz = question.toUi(streakDays, submittingOptionId = optionId)) }
+        val seconds = ((System.currentTimeMillis() - dailyShownAt) / 1000L).toInt().coerceIn(0, 3600)
+        _uiState.update { it.copy(daily = daily.copy(selectedOptionId = optionId, isSubmitting = true)) }
+
         viewModelScope.launch {
-            when (val result = homeRepository.answerDailyQuestion(optionId)) {
+            when (val result = homeRepository.answerDailyQuestion(optionId, seconds)) {
                 is AsosResult.Success -> {
-                    val answered = question.withAnswer(optionId, result.data)
-                    dailyQuestion = answered
-                    streakDays = result.data.streakDays
-                    _uiState.update { it.copy(dailyQuiz = answered.toUi(streakDays, submittingOptionId = null)) }
-                    if (result.data.pointsEarned > 0) _events.send(HomeEvent.PointsEarned(result.data.pointsEarned))
+                    val answer = result.data
+                    _uiState.update { state ->
+                        state.copy(
+                            daily = state.daily?.copy(
+                                isSubmitting = false,
+                                isAnswered = true,
+                                selectedOptionId = optionId,
+                                correctOptionId = answer.correctOptionId ?: optionId.takeIf { answer.isCorrect },
+                                isCorrect = answer.isCorrect,
+                                pointsEarned = answer.pointsEarned,
+                                explanation = answer.explanation?.let(UzbekFormatters::display),
+                                articleNumber = answer.article?.number,
+                                streakLabel = answer.streakDays.takeIf { it > 0 }?.let { "$it kun ketma-ket" }
+                                    ?: daily.streakLabel,
+                            ),
+                        )
+                    }
                 }
                 is AsosResult.Error -> {
-                    _uiState.update { it.copy(dailyQuiz = question.toUi(streakDays, submittingOptionId = null)) }
+                    _uiState.update { it.copy(daily = it.daily?.copy(isSubmitting = false, selectedOptionId = null)) }
                     _events.send(HomeEvent.Message(result.message))
                 }
             }
         }
     }
 
-    private fun send(event: HomeEvent) {
-        viewModelScope.launch { _events.send(event) }
-    }
-
-    companion object {
-        const val TOPIC_TILES = 6
+    private companion object {
+        const val MAX_TOPICS = 6
+        const val MAX_POSTS = 3
         const val CASE_STEPS = 3
+        const val MSG_SAVED = "Saqlanganlarga qo‘shildi."
+        const val MSG_SIGN_IN_TO_SAVE = "Saqlash uchun tizimga kiring."
+        const val MSG_SIGN_IN_TO_ANSWER = "Javob berish uchun tizimga kiring."
+        const val MSG_NOTIFICATIONS_SOON = "Bildirishnomalar bo‘limi tez orada."
     }
 }
 
-private fun ArticleOfDay.toUi() = ArticleOfDayUi(
-    articleKey = number.toString(),
-    watermark = number.toString(),
-    meta = listOfNotNull(
-        chapterRoman?.let { UzbekFormatters.chapterLabel(it) },
-        chapterTitle?.let { UzbekFormatters.display(it) },
-    ).joinToString(" · "),
-    quote = "“$quote”",
-    reference = if (partNo > 0) "${UzbekFormatters.article(number)}, $partNo-qism" else UzbekFormatters.article(number),
-)
+// ---------------------------------------------------------------------- mapping to UI models
 
-private fun Topic.toUi() = TopicTileUi(
-    slug = slug,
-    title = UzbekFormatters.display(title),
-    countLabel = UzbekFormatters.articleCount(articleCount),
-    icon = icon,
-    tone = tone,
-)
-
-private fun ContinueLearning.toUi(): ContinueReadingUi {
-    val nextNumber = nextArticleNumber
-    return ContinueReadingUi(
-        articleKey = (nextNumber ?: lastArticleNumber).toString(),
-        title = chapterTitle?.let { UzbekFormatters.display(it) } ?: UzbekFormatters.article(lastArticleNumber),
-        meta = chapterRoman?.let { UzbekFormatters.chapterLabel(it) }.orEmpty(),
-        progressLabel = "$readCount / $articleCount modda o‘qildi",
-        percentLabel = "$percent%",
-        progress = percent / 100f,
-        nextLabel = if (nextNumber != null) {
-            listOfNotNull("Keyingi: ${UzbekFormatters.article(nextNumber)}", nextArticleTitle?.let { UzbekFormatters.display(it) })
-                .joinToString(" · ") + " →"
-        } else {
-            "Davom etish: ${UzbekFormatters.article(lastArticleNumber)} →"
-        },
-    )
-}
-
-private fun CaseOfWeek.toUi() = CaseOfWeekUi(
-    caseId = number.toString(),
-    title = UzbekFormatters.display(title),
-    progressLabel = when {
-        status == CaseStatus.SOLVED -> "Yechildi"
-        step != null -> "$step / ${HomeViewModel.CASE_STEPS} bosqich"
-        else -> "~${UzbekFormatters.minutes(estMinutes)}"
-    },
-    progress = when (status) {
-        CaseStatus.SOLVED -> 1f
-        else -> (percent ?: 0) / 100f
-    },
-)
-
-private fun DailyQuestion.withAnswer(optionId: Int, answer: DailyAnswer): DailyQuestion = copy(
-    answeredOptionId = optionId,
-    isCorrect = answer.isCorrect,
-    explanation = answer.explanation,
-    options = options.map { option ->
-        val isCorrect = when {
-            answer.correctOptionId != null -> option.id == answer.correctOptionId
-            option.id == optionId -> answer.isCorrect
-            else -> null
-        }
-        option.copy(isCorrect = isCorrect)
-    },
-)
-
-private fun DailyQuestion.toUi(streakDays: Int, submittingOptionId: Int?) = DailyQuizUi(
-    meta = listOfNotNull(topic?.let { UzbekFormatters.display(it) }, difficultyLabel(difficulty)).joinToString(" · "),
+internal fun DailyQuestion.toUi(streakDays: Int) = DailyQuestionUi(
+    meta = listOfNotNull(topic?.let(UzbekFormatters::display), difficultyLabelUz(difficulty)).joinToString(" · ").ifBlank { null },
     streakLabel = streakDays.takeIf { it > 0 }?.let { "$it kun ketma-ket" },
-    question = UzbekFormatters.display(body),
-    options = options.map { option ->
-        val state = when {
-            isAnswered && option.isCorrect == true -> QuizOptionState.CORRECT
-            isAnswered && option.id == answeredOptionId -> QuizOptionState.WRONG
-            option.id == submittingOptionId -> QuizOptionState.SELECTED
-            else -> QuizOptionState.DEFAULT
-        }
-        QuizOptionUi(id = option.id, text = UzbekFormatters.display(option.body), state = state)
-    },
-    footer = when (isCorrect) {
-        true -> "To‘g‘ri javob! +$points ball"
-        false -> "Javob noto‘g‘ri. Ertaga yana urinib ko‘ring."
-        null -> "To‘g‘ri javob uchun +$points ball"
-    },
-    explanation = explanation?.takeIf { isAnswered && it.isNotBlank() }?.let { UzbekFormatters.display(it) },
-    isAnswered = isAnswered,
-    isSubmitting = submittingOptionId != null,
+    body = UzbekFormatters.display(body),
+    options = options.map { DailyOptionUi(id = it.id, text = UzbekFormatters.display(it.body)) },
+    points = points,
+    selectedOptionId = myOptionId,
+    correctOptionId = options.firstOrNull { it.isCorrect == true }?.id ?: myOptionId.takeIf { isCorrect == true },
+    isAnswered = answered,
+    isCorrect = isCorrect,
+    explanation = explanation?.let(UzbekFormatters::display),
+    articleNumber = article?.number,
 )
 
-private fun difficultyLabel(value: String): String? = when (value.lowercase()) {
-    "boshlangich" -> "Boshlang‘ich"
-    "orta" -> "O‘rta"
-    "murakkab" -> "Murakkab"
-    else -> null
-}
-
-private val ApiTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
-
-private fun PostHighlight.toUi(now: Instant) = PostUi(
+internal fun HomePost.toUi(nowMillis: Long = System.currentTimeMillis()) = PostUi(
     id = id,
-    communityTitle = communityTitle?.let { UzbekFormatters.display(it) },
+    communityTitle = communityTitle?.let(UzbekFormatters::display),
     communityTone = communityTone,
-    meta = listOfNotNull(authorName.takeIf { it.isNotBlank() }, relativeTime(createdAt, now)).joinToString(" · "),
+    meta = listOfNotNull(
+        authorName.takeUnless { isAnonymous || it.isNullOrBlank() }?.let(UzbekFormatters::display) ?: "Anonim",
+        relativeTimeUz(createdAt, nowMillis),
+    ).joinToString(" · "),
     title = UzbekFormatters.display(title),
-    upvotes = UzbekFormatters.groupThousands(upvotes),
-    comments = UzbekFormatters.groupThousands(commentCount),
-    badge = if (status == PostStatus.ANSWERED) PostBadge.LAWYER_ANSWERED else PostBadge.IN_DISCUSSION,
+    upvotes = upvotes,
+    comments = commentCount,
+    badge = if (status == "answered") PostBadge.LAWYER_ANSWERED else PostBadge.IN_DISCUSSION,
 )
-
-internal fun relativeTime(apiTime: String, now: Instant): String? {
-    val created = runCatching { LocalDateTime.parse(apiTime, ApiTimeFormat).toInstant(ZoneOffset.UTC) }.getOrNull()
-        ?: return null
-    val minutes = Duration.between(created, now).toMinutes().coerceAtLeast(0)
-    return when {
-        minutes < 1 -> "hozirgina"
-        minutes < 60 -> "$minutes daqiqa oldin"
-        minutes < 60 * 24 -> "${minutes / 60} soat oldin"
-        minutes < 60 * 24 * 30 -> "${minutes / (60 * 24)} kun oldin"
-        else -> UzbekFormatters.date(apiTime)
-    }
-}

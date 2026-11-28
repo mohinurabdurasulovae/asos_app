@@ -1,3 +1,11 @@
+/*
+ * QuizResultContent.kt
+ * Module: :feature:learn   ·   Work package: WP-07
+ *
+ * Score screen after the last question (or "Tugatish"). Not drawn in the design canvas; it uses
+ * the same pieces as the O‘rganish screen: big ring with the percent (serif), score, points
+ * pill, new achievements, "Qaytadan" + "O‘rganishga qaytish".
+ */
 package uz.asos.feature.learn.quiz.components
 
 import androidx.compose.foundation.background

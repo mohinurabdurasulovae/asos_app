@@ -1,40 +1,42 @@
+/*
+ * CommunityFeedAction.kt
+ * Module: :feature:community   ·   Work package: WP-12
+ */
 package uz.asos.feature.community.feed
 
 import uz.asos.core.model.community.PostSort
-import uz.asos.core.model.community.VoteState
 
 sealed interface CommunityFeedAction {
-    data class OnTopicSelect(val slug: String?) : CommunityFeedAction
+    // Loading
+    data object OnRetry : CommunityFeedAction
+    data object OnResume : CommunityFeedAction
+    data object OnLoadMore : CommunityFeedAction
 
-    data class OnSortSelect(val sort: PostSort) : CommunityFeedAction
+    // Filters
+    data class OnCommunityClick(val slug: String?) : CommunityFeedAction
+    data class OnSortClick(val sort: PostSort) : CommunityFeedAction
+    data object OnSearchToggle : CommunityFeedAction
+    data class OnQueryChange(val query: String) : CommunityFeedAction
+    data object OnClearArticleFilter : CommunityFeedAction
 
-    data class OnVote(val postId: Int, val vote: VoteState) : CommunityFeedAction
-
+    // Post card
     data class OnPostClick(val postId: Int) : CommunityFeedAction
+    data class OnUpvote(val postId: Int) : CommunityFeedAction
+    data class OnDownvote(val postId: Int) : CommunityFeedAction
+    data class OnSaveClick(val postId: Int) : CommunityFeedAction
+    data class OnShareClick(val postId: Int) : CommunityFeedAction
 
-    data object OnSearchClick : CommunityFeedAction
-
-    data object OnSavedClick : CommunityFeedAction
-
-    data object OnAskOpen : CommunityFeedAction
-
-    data object OnAskDismiss : CommunityFeedAction
-
-    data class OnAskTitleChange(val title: String) : CommunityFeedAction
-
-    data class OnAskBodyChange(val body: String) : CommunityFeedAction
-
-    data class OnAskTopicChange(val slug: String?) : CommunityFeedAction
-
-    data class OnAskAnonymousChange(val isAnonymous: Boolean) : CommunityFeedAction
-
-    data object OnAskSend : CommunityFeedAction
-
+    // Navigation (handled by the route)
+    data object OnBookmarksClick : CommunityFeedAction
     data object OnSignInClick : CommunityFeedAction
 
-    data object OnNoticeDismiss : CommunityFeedAction
-
-    data object OnRetry : CommunityFeedAction
-
-    data object OnResume : CommunityFeedAction
+    // Savol berish
+    data class OnAskClick(val anonymous: Boolean = false) : CommunityFeedAction
+    data object OnAskDismiss : CommunityFeedAction
+    data class OnAskTitleChange(val value: String) : CommunityFeedAction
+    data class OnAskBodyChange(val value: String) : CommunityFeedAction
+    data class OnAskCommunityChange(val slug: String?) : CommunityFeedAction
+    data class OnAskArticleChange(val value: String) : CommunityFeedAction
+    data class OnAskAnonymousChange(val value: Boolean) : CommunityFeedAction
+    data object OnAskSubmit : CommunityFeedAction
 }

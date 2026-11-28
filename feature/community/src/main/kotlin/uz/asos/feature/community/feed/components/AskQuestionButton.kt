@@ -1,93 +1,91 @@
+/*
+ * AskQuestionButton.kt
+ * Module: :feature:community   ·   Work package: WP-12
+ *
+ * Two ways into "Savol berish":
+ *  - [AskComposerPrompt]: the grey "Savol yoki vaziyatingizni yozing…" row with an "Anonim" chip;
+ *  - [AskQuestionButton]: the blue floating button (56 dp tall, 18 dp corners).
+ */
 package uz.asos.feature.community.feed.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import uz.asos.core.designsystem.icon.AsosIcons
 import uz.asos.core.designsystem.theme.AsosColors
 import uz.asos.core.designsystem.theme.AsosShapes
-import uz.asos.core.designsystem.theme.AsosSpacing
 import uz.asos.core.designsystem.theme.AsosTextStyles
 import uz.asos.feature.community.R
 
 @Composable
-internal fun AskQuestionComposer(
+internal fun AskComposerPrompt(
     initials: String?,
     onClick: () -> Unit,
+    onAnonymousClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = AsosShapes.R16,
-        color = AsosColors.Surface,
-        border = BorderStroke(1.dp, AsosColors.Border),
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(AsosShapes.R18)
+            .background(AsosColors.Background)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(
-            modifier = Modifier.padding(AsosSpacing.m),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AsosSpacing.sm),
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(AsosColors.Brand100, AsosShapes.Circle),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(AsosShapes.Circle)
-                    .background(AsosColors.Brand50),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (initials.isNullOrBlank()) {
-                    Icon(
-                        imageVector = AsosIcons.Person,
-                        contentDescription = null,
-                        tint = AsosColors.Brand600,
-                        modifier = Modifier.size(18.dp),
-                    )
-                } else {
-                    Text(
-                        text = initials,
-                        style = AsosTextStyles.Tag,
-                        color = AsosColors.Brand600,
-                    )
-                }
+            if (initials.isNullOrBlank()) {
+                Icon(AsosIcons.Person, contentDescription = null, tint = AsosColors.Brand600, modifier = Modifier.size(18.dp))
+            } else {
+                Text(text = initials, style = AsosTextStyles.Tag.copy(fontSize = 13.sp, fontWeight = FontWeight.ExtraBold), color = AsosColors.Brand600)
             }
-
-            Text(
-                text = stringResource(R.string.community_ask_placeholder),
-                style = AsosTextStyles.BodySmall,
-                color = AsosColors.Text2,
-                modifier = Modifier.weight(1f),
-            )
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(AsosSpacing.xxs),
-            ) {
-                Icon(
-                    imageVector = AsosIcons.EyeOff,
-                    contentDescription = null,
-                    tint = AsosColors.Text2,
-                    modifier = Modifier.size(15.dp),
-                )
-                Text(
-                    text = stringResource(R.string.community_anonymous),
-                    style = AsosTextStyles.Tag,
-                    color = AsosColors.Text2,
-                )
-            }
+        }
+        Text(
+            text = stringResource(R.string.community_compose_placeholder),
+            style = AsosTextStyles.BodySmall.copy(fontSize = 14.5.sp),
+            color = AsosColors.Text2,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Row(
+            modifier = Modifier
+                .clip(AsosShapes.Pill)
+                .background(AsosColors.Surface)
+                .border(1.dp, AsosColors.Border, AsosShapes.Pill)
+                .clickable(role = Role.Button, onClick = onAnonymousClick)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Icon(AsosIcons.EyeOff, contentDescription = null, tint = AsosColors.Text3, modifier = Modifier.size(14.dp))
+            Text(text = stringResource(R.string.community_anonymous), style = AsosTextStyles.Tag, color = AsosColors.Text3)
         }
     }
 }
@@ -97,29 +95,22 @@ internal fun AskQuestionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = AsosShapes.Pill,
-        color = AsosColors.Brand600,
-        shadowElevation = 8.dp,
+    Row(
+        modifier = modifier
+            .height(56.dp)
+            .shadow(elevation = 10.dp, shape = AsosShapes.R18, ambientColor = AsosColors.Brand600, spotColor = AsosColors.Brand600)
+            .clip(AsosShapes.R18)
+            .background(AsosColors.Brand600)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 18.dp, end = 22.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = AsosSpacing.xl, vertical = AsosSpacing.m),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AsosSpacing.s),
-        ) {
-            Icon(
-                imageVector = AsosIcons.Edit,
-                contentDescription = null,
-                tint = AsosColors.Surface,
-                modifier = Modifier.size(18.dp),
-            )
-            Text(
-                text = stringResource(R.string.community_ask_button),
-                style = AsosTextStyles.Button,
-                color = AsosColors.Surface,
-            )
-        }
+        Icon(AsosIcons.Edit, contentDescription = null, tint = AsosColors.Surface, modifier = Modifier.size(20.dp))
+        Text(
+            text = stringResource(R.string.community_ask),
+            style = AsosTextStyles.Button,
+            color = AsosColors.Surface,
+        )
     }
 }

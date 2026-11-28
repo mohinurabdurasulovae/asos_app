@@ -1,3 +1,9 @@
+/*
+ * LearnSampleData.kt
+ * Module: :core:testing   ·   Work package: WP-07
+ *
+ * Sample O‘rganish / Test savoli data matching the design canvas (Organish.dc.html, Test.dc.html).
+ */
 package uz.asos.core.testing.data
 
 import uz.asos.core.model.constitution.ArticleRef
@@ -66,6 +72,7 @@ object LearnSampleData {
         achievements = achievements,
     )
 
+    /** /v1/learn without a token. */
     val guestHub = hub.copy(
         quizzes = quizzes.map { it.copy(best = null) },
         overview = null,
@@ -89,8 +96,10 @@ object LearnSampleData {
         article = ArticleRef(number = article, title = "$article-modda", slug = "$article-modda"),
     ).also { correctAnswers[id] = id * 10 + correctIndex + 1 }
 
+    /** question id → right option id (the server's secret). */
     val correctAnswers = mutableMapOf<Int, Int>()
 
+    /** Three questions; question 1 already answered right (resumed attempt). */
     val attempt: QuizAttempt by lazy {
         val q1 = question(1, "O‘zbekiston Respublikasi Konstitutsiyasi qachon qabul qilingan (yangi tahrir)?", listOf("2023-yil 30-aprel", "1992-yil 8-dekabr", "2021-yil 1-sentabr", "2017-yil 7-fevral"), 0, 1)
         val q2 = question(2, "Konstitutsiyaga ko‘ra, shaxs sud qarorisiz necha soatdan ortiq ushlab turilishi mumkin emas?", listOf("24 soat", "48 soat", "72 soat", "12 soat"), 1, 27)
@@ -125,8 +134,9 @@ object LearnSampleData {
         achievements = emptyList(),
     )
 
+    /** What the server answers for [optionId] on [questionId]. Question 3 is the last one. */
     fun answerFor(questionId: Int, optionId: Int): AnswerResult {
-        attempt
+        attempt // make sure correctAnswers is filled
         val correct = correctAnswers.getValue(questionId)
         val isCorrect = optionId == correct
         return AnswerResult(

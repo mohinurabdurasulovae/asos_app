@@ -57,7 +57,7 @@ class ApiContractTest {
 
     @Test
     fun `posts feed decodes with its author, topic and best answer`() {
-        val response = decode<PostsResponseDto>("posts.json")
+        val response = decode<PostListResponseDto>("posts.json")
 
         assertTrue(response.ok)
         assertTrue(response.items.isNotEmpty())
@@ -73,7 +73,7 @@ class ApiContractTest {
     fun `one discussion decodes with its nested comment replies`() {
         val response = decode<PostResponseDto>("post.json")
 
-        assertTrue(response.post.body.isNotBlank())
+        assertTrue(!response.post.body.isNullOrBlank())
         assertTrue(response.post.comments.isNotEmpty())
 
         val best = response.post.comments.first { it.isBest }

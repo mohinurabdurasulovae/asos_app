@@ -1,20 +1,27 @@
+/*
+ * HomeViewModelTest.kt
+ * Module: :feature:home   ·   Work package: WP-11
+ */
 package uz.asos.feature.home
 
 import app.cash.turbine.test
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import uz.asos.core.common.result.AsosResult
 import uz.asos.core.testing.MainDispatcherRule
+import uz.asos.core.testing.data.HomeSampleData
 import uz.asos.core.testing.repository.FakeAuthRepository
-import uz.asos.feature.home.data.FakeHomeRepository
-import uz.asos.feature.home.data.HomeSampleData
-import uz.asos.feature.home.data.model.DailyAnswer
-import java.time.Instant
+import uz.asos.core.testing.repository.FakeBookmarkRepository
+import uz.asos.core.testing.repository.FakeHomeRepository
+import uz.asos.feature.home.ui.relativeTimeUz
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 
 class HomeViewModelTest {
 
@@ -22,179 +29,182 @@ class HomeViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val home = FakeHomeRepository()
+    private val bookmarks = FakeBookmarkRepository()
     private val auth = FakeAuthRepository(signedIn = true)
 
-    private fun createViewModel() = HomeViewModel(home, auth)
+    private fun viewModel() = HomeViewModel(home, bookmarks, auth)
 
     @Test
-    fun `loads the feed and formats the header`() {
-        val state = createViewModel().uiState.value
+    fun `loads every block of the screen`() {
+        val state = viewModel().uiState.value
 
         assertFalse(state.isLoading)
-        assertNull(state.errorMessage)
-        assertEquals("Xayrli kech", state.greeting)
-        assertEquals("Aziza", state.userName)
-        assertEquals("AK", state.initials)
-        assertTrue(state.hasUnreadNotifications)
+        assertEquals(HomeHeaderUi("Xayrli kech", "Aziza", "AK", hasUnread = true), state.header)
+        assertEquals(33, state.articleOfDay?.number)
+        assertEquals("VII bob · Shaxsiy huquqlar", state.articleOfDay?.chapterLine)
+        assertEquals("“Har kim fikrlash, so‘z va e’tiqod erkinligi huquqiga ega.”", state.articleOfDay?.quote)
+        assertEquals(6, state.topics.size)
+        assertEquals("11 modda", state.topics.first().countLabel)
+        assertEquals(3, state.help.lawyersOnline)
+        assertEquals("Daxlsizlik", state.help.termOfDay)
+        assertEquals(2, state.posts.size)
     }
 
     @Test
-    fun `article of the day is formatted like the design`() {
-        val article = createViewModel().uiState.value.articleOfDay
+    fun `continue card points to the next article`() {
+        val reading = viewModel().uiState.value.continueReading!!
 
-        assertEquals("33", article?.articleKey)
-        assertEquals("VII bob · Shaxsiy huquq va erkinliklar", article?.meta)
-        assertEquals("33-modda, 1-qism", article?.reference)
-        assertEquals("“Har kim fikrlash, so‘z va e’tiqod erkinligi huquqiga ega.”", article?.quote)
+        assertEquals("Ijtimoiy huquqlar", reading.title)
+        assertEquals("IX bob", reading.subtitle)
+        assertEquals("8 / 13 modda o‘qildi", reading.progressLabel)
+        assertEquals(62, reading.percent)
+        assertEquals("Keyingi: 50-modda · Ta’lim →", reading.nextLabel)
+        assertEquals(50, reading.articleNumber)
     }
 
     @Test
-    fun `shows six topic tiles`() {
-        val topics = createViewModel().uiState.value.topics
+    fun `case card shows the step`() {
+        val case = viewModel().uiState.value.caseCard!!
 
-        assertEquals(HomeViewModel.TOPIC_TILES, topics.size)
-        assertEquals("11 modda", topics.first().countLabel)
+        assertEquals("direktor-va-telefon", case.key)
+        assertEquals("2 / 3 bosqich", case.stepLabel)
     }
 
     @Test
-    fun `continue and case cards are formatted`() {
-        val state = createViewModel().uiState.value
+    fun `daily question shows topic, level and streak`() {
+        val daily = viewModel().uiState.value.daily!!
 
-        assertEquals("50", state.continueReading?.articleKey)
-        assertEquals("8 / 13 modda o‘qildi", state.continueReading?.progressLabel)
-        assertEquals("62%", state.continueReading?.percentLabel)
-        assertEquals("Keyingi: 50-modda · Ta’lim →", state.continueReading?.nextLabel)
-        assertEquals("2 / 3 bosqich", state.caseOfWeek?.progressLabel)
+        assertEquals("Shaxsiy huquqlar · O‘rta", daily.meta)
+        assertEquals("7 kun ketma-ket", daily.streakLabel)
+        assertEquals(4, daily.options.size)
+        assertFalse(daily.isAnswered)
     }
 
     @Test
-    fun `daily quiz header, streak and help labels`() {
-        val state = createViewModel().uiState.value
+    fun `answering the daily question colours the options`() {
+        val vm = viewModel()
 
-        assertEquals("Shaxsiy huquqlar · O‘rta", state.dailyQuiz?.meta)
-        assertEquals("7 kun ketma-ket", state.dailyQuiz?.streakLabel)
-        assertEquals("To‘g‘ri javob uchun +20 ball", state.dailyQuiz?.footer)
-        assertEquals("3 advokat onlayn", state.help.lawyersOnlineLabel)
-        assertEquals("Kun atamasi: Daxlsizlik", state.help.termOfDayLabel)
+        vm.onAction(HomeAction.OnDailyOptionClick(1))
+
+        val daily = vm.uiState.value.daily!!
+        assertEquals(listOf(1), home.answeredOptions)
+        assertTrue(daily.isAnswered)
+        assertEquals(false, daily.isCorrect)
+        assertEquals(HomeSampleData.CORRECT_OPTION_ID, daily.correctOptionId)
+        assertEquals(27, daily.articleNumber)
+        assertEquals("8 kun ketma-ket", daily.streakLabel)
     }
 
     @Test
-    fun `first load error shows the error state`() {
-        home.feedResult = AsosResult.Error(message = "Internet aloqasi yo‘q.")
+    fun `the daily question can be answered once`() {
+        val vm = viewModel()
+        vm.onAction(HomeAction.OnDailyOptionClick(2))
 
-        val state = createViewModel().uiState.value
+        vm.onAction(HomeAction.OnDailyOptionClick(3))
 
-        assertFalse(state.isLoading)
-        assertEquals("Internet aloqasi yo‘q.", state.errorMessage)
+        assertEquals(listOf(2), home.answeredOptions)
+        assertEquals(true, vm.uiState.value.daily?.isCorrect)
+        assertEquals(20, vm.uiState.value.daily?.pointsEarned)
     }
 
     @Test
-    fun `retry after an error loads the feed`() {
-        home.feedResult = AsosResult.Error(message = "Internet aloqasi yo‘q.")
-        val viewModel = createViewModel()
+    fun `a failed answer clears the selection and shows a message`() = runTest {
+        home.answerResult = AsosResult.Error(message = "Bugun allaqachon javob berilgan")
+        val vm = viewModel()
 
-        home.feedResult = AsosResult.Success(HomeSampleData.feed)
-        viewModel.onAction(HomeAction.OnRetry)
-
-        assertNull(viewModel.uiState.value.errorMessage)
-        assertEquals("33", viewModel.uiState.value.articleOfDay?.articleKey)
+        vm.events.test {
+            vm.onAction(HomeAction.OnDailyOptionClick(2))
+            assertEquals(HomeEvent.Message("Bugun allaqachon javob berilgan"), awaitItem())
+        }
+        assertNull(vm.uiState.value.daily?.selectedOptionId)
+        assertFalse(vm.uiState.value.daily!!.isAnswered)
     }
 
     @Test
-    fun `correct answer marks the option and updates the streak`() {
-        val viewModel = createViewModel()
+    fun `saving the article of the day uses its number`() {
+        val vm = viewModel()
 
-        viewModel.onAction(HomeAction.OnQuizOptionClick(262))
+        vm.onAction(HomeAction.OnSaveArticleOfDay)
 
-        val quiz = viewModel.uiState.value.dailyQuiz!!
-        assertEquals(listOf(262), home.answeredOptionIds)
-        assertTrue(quiz.isAnswered)
-        assertEquals(QuizOptionState.CORRECT, quiz.options.first { it.id == 262 }.state)
-        assertEquals("8 kun ketma-ket", quiz.streakLabel)
-        assertEquals("To‘g‘ri javob! +20 ball", quiz.footer)
+        assertEquals(listOf(33), bookmarks.savedArticleNumbers)
+        assertTrue(vm.uiState.value.isArticleSaved)
     }
 
     @Test
-    fun `wrong answer marks both options`() {
-        home.answerResult = AsosResult.Success(
-            DailyAnswer(isCorrect = false, correctOptionId = 262, pointsEarned = 0, streakDays = 0, explanation = "48 soat."),
-        )
-        val viewModel = createViewModel()
+    fun `a failed save is rolled back`() {
+        bookmarks.result = AsosResult.Error(message = "Xato")
+        val vm = viewModel()
 
-        viewModel.onAction(HomeAction.OnQuizOptionClick(261))
+        vm.onAction(HomeAction.OnSaveArticleOfDay)
 
-        val quiz = viewModel.uiState.value.dailyQuiz!!
-        assertEquals(QuizOptionState.WRONG, quiz.options.first { it.id == 261 }.state)
-        assertEquals(QuizOptionState.CORRECT, quiz.options.first { it.id == 262 }.state)
-        assertEquals("48 soat.", quiz.explanation)
+        assertFalse(vm.uiState.value.isArticleSaved)
     }
 
     @Test
-    fun `answered quiz ignores more taps`() {
-        val viewModel = createViewModel()
-
-        viewModel.onAction(HomeAction.OnQuizOptionClick(262))
-        viewModel.onAction(HomeAction.OnQuizOptionClick(263))
-
-        assertEquals(listOf(262), home.answeredOptionIds)
-    }
-
-    @Test
-    fun `guest is asked to sign in before answering`() = runTest {
+    fun `guests see Mehmon and no continue card`() {
         auth.setSignedIn(false)
-        home.feedResult = AsosResult.Success(HomeSampleData.guestFeed)
-        val viewModel = createViewModel()
+        home.homeResult = AsosResult.Success(HomeSampleData.guestFeed)
 
-        viewModel.events.test {
-            viewModel.onAction(HomeAction.OnQuizOptionClick(262))
-            assertEquals(HomeEvent.SignInRequired, awaitItem())
-        }
-        assertTrue(home.answeredOptionIds.isEmpty())
-        assertNull(viewModel.uiState.value.userName)
+        val state = viewModel().uiState.value
+
+        assertNull(state.header.name)
+        assertNull(state.continueReading)
+        assertNull(state.daily?.streakLabel)
     }
 
     @Test
-    fun `saving the article of the day uses its number`() = runTest {
-        val viewModel = createViewModel()
-
-        viewModel.events.test {
-            viewModel.onAction(HomeAction.OnSaveArticleClick)
-            assertEquals(HomeEvent.ArticleSaved, awaitItem())
-        }
-        assertEquals(listOf(33), home.savedArticleNumbers)
-        assertTrue(viewModel.uiState.value.isArticleSaved)
-    }
-
-    @Test
-    fun `failed save is rolled back`() = runTest {
-        home.saveResult = AsosResult.Error(message = "Avval tizimga kiring.")
-        val viewModel = createViewModel()
-
-        viewModel.events.test {
-            viewModel.onAction(HomeAction.OnSaveArticleClick)
-            assertEquals(HomeEvent.Message("Avval tizimga kiring."), awaitItem())
-        }
-        assertFalse(viewModel.uiState.value.isArticleSaved)
-    }
-
-    @Test
-    fun `signing in reloads the feed`() {
+    fun `guests cannot answer from the view model`() {
         auth.setSignedIn(false)
-        val viewModel = createViewModel()
-        val requestsBefore = home.feedRequests
+        val vm = viewModel()
+
+        vm.onAction(HomeAction.OnDailyOptionClick(2))
+
+        assertTrue(home.answeredOptions.isEmpty())
+    }
+
+    @Test
+    fun `posts show the badge and author`() {
+        val posts = viewModel().uiState.value.posts
+
+        assertEquals(PostBadge.LAWYER_ANSWERED, posts[0].badge)
+        assertTrue(posts[0].meta.startsWith("Anonim"))
+        assertEquals(PostBadge.IN_DISCUSSION, posts[1].badge)
+        assertTrue(posts[1].meta.startsWith("Jasur T."))
+    }
+
+    @Test
+    fun `error with nothing loaded, then retry`() {
+        home.homeResult = AsosResult.Error(message = "Internet aloqasi yo‘q.")
+        val vm = viewModel()
+        assertEquals("Internet aloqasi yo‘q.", vm.uiState.value.errorMessage)
+
+        home.homeResult = AsosResult.Success(HomeSampleData.feed)
+        vm.onAction(HomeAction.OnRetry)
+
+        assertNull(vm.uiState.value.errorMessage)
+        assertNotNull(vm.uiState.value.articleOfDay)
+    }
+
+    @Test
+    fun `signing in reloads the screen`() {
+        auth.setSignedIn(false)
+        viewModel()
+        assertEquals(1, home.homeCalls)
 
         auth.setSignedIn(true)
 
-        assertEquals(requestsBefore + 1, home.feedRequests)
-        assertTrue(viewModel.uiState.value.isSignedIn)
+        assertEquals(2, home.homeCalls)
     }
 
     @Test
-    fun `relative time uses hours and days`() {
-        val now = Instant.parse("2026-11-20T14:17:55Z")
+    fun `relative time in Uzbek`() {
+        val now = LocalDateTime.of(2026, 11, 28, 15, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
 
-        assertEquals("2 soat oldin", relativeTime("2026-11-20 12:17:55", now))
-        assertEquals("3 kun oldin", relativeTime("2026-11-17 14:17:55", now))
-        assertNull(relativeTime("bad", now))
+        assertEquals("hozirgina", relativeTimeUz("2026-11-28 14:59:40", now))
+        assertEquals("5 daqiqa oldin", relativeTimeUz("2026-11-28 14:55:00", now))
+        assertEquals("2 soat oldin", relativeTimeUz("2026-11-28 13:00:00", now))
+        assertEquals("3 kun oldin", relativeTimeUz("2026-11-25 15:00:00", now))
+        assertEquals("01.11.2026", relativeTimeUz("2026-11-01 09:00:00", now))
+        assertNull(relativeTimeUz("not a date", now))
     }
 }

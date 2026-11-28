@@ -1,19 +1,35 @@
+/*
+ * ProfileViewModel.kt
+ * Module: :feature:profile   ·   Work package: WP-11
+ * Screen: Profil (design artboard: Profil.dc.html)
+ *
+ * API used (through the repositories, see docs/api/openapi.yaml):
+ *  - GET   /v1/me/profile     header, stats, week, achievements, saved counts (token required)
+ *  - PATCH /v1/me             "Kunlik eslatmalar" (notifyDaily)
+ *  - POST  /v1/auth/logout    "Chiqish" (then the token is forgotten)
+ * Text size is a device setting (same one the Modda reader uses).
+ */
 package uz.asos.feature.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import uz.asos.core.common.result.AsosResult
 import uz.asos.core.common.text.UzbekFormatters
 import uz.asos.core.data.repository.AuthRepository
 import uz.asos.core.data.repository.UserRepository
-import uz.asos.core.model.user.ReaderTextSize
-import uz.asos.core.model.user.UserProfile
+import uz.asos.core.model.auth.LocalAccount
+import uz.asos.core.model.user.BookmarkType
+import uz.asos.core.model.user.ProfileOverview
 import javax.inject.Inject
 
 @HiltViewModel
@@ -25,156 +41,170 @@ class ProfileViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(ProfileUiState())
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
 
-    private var hasLoaded = false
+    private val _events = Channel<ProfileEvent>(Channel.BUFFERED)
+    val events: Flow<ProfileEvent> = _events.receiveAsFlow()
+
+    private var account: LocalAccount? = null
+    private var lastProfile: ProfileOverview? = null
+    private var loadJob: Job? = null
 
     init {
-        observeSession()
-        observeTextSize()
-    }
-
-    fun onAction(action: ProfileAction) {
-        when (action) {
-            is ProfileAction.OnNotifyDailyChange -> setNotifyDaily(action.enabled)
-            ProfileAction.OnTextSizeOpen -> _uiState.update { it.copy(isTextSizeSheetOpen = true) }
-            ProfileAction.OnTextSizeDismiss ->
-                _uiState.update { it.copy(isTextSizeSheetOpen = false) }
-            is ProfileAction.OnTextSizeSelect -> setTextSize(action.size)
-            ProfileAction.OnLanguageOpen -> _uiState.update { it.copy(isLanguageSheetOpen = true) }
-            ProfileAction.OnLanguageDismiss ->
-                _uiState.update { it.copy(isLanguageSheetOpen = false) }
-            is ProfileAction.OnLanguageSelect -> setLocale(action.locale)
-            ProfileAction.OnNoticeDismiss -> _uiState.update { it.copy(notice = null) }
-            ProfileAction.OnRetry -> load()
-            ProfileAction.OnResume -> if (hasLoaded) load()
-            ProfileAction.OnPersonalDataClick,
-            ProfileAction.OnPrivacyClick,
-            ProfileAction.OnSettingsClick,
-            -> _uiState.update { it.copy(notice = NOT_READY) }
-            ProfileAction.OnLogoutClick -> viewModelScope.launch { authRepository.signOut() }
-            ProfileAction.OnAchievementsClick,
-            is ProfileAction.OnSavedClick,
-            ProfileAction.OnSignInClick,
-            -> Unit
+        viewModelScope.launch {
+            userRepository.readerTextSize.collect { size -> _uiState.update { it.copy(textSize = size) } }
         }
-    }
-
-    private fun observeSession() {
+        viewModelScope.launch {
+            authRepository.currentAccount.collect { current ->
+                account = current
+                lastProfile?.let(::apply)
+            }
+        }
         viewModelScope.launch {
             authRepository.isSignedIn.collect { signedIn ->
                 _uiState.update { it.copy(isSignedIn = signedIn) }
                 if (signedIn) {
-                    load()
+                    load(showSkeleton = _uiState.value.header == null)
                 } else {
-                    hasLoaded = false
+                    loadJob?.cancel()
+                    lastProfile = null
                     _uiState.update {
-                        it.copy(isLoading = false, errorMessage = null, user = null)
+                        it.copy(isLoading = false, errorMessage = null, header = null, week = null, achievements = null, saved = emptyList())
                     }
                 }
             }
         }
     }
 
-    private fun observeTextSize() {
-        viewModelScope.launch {
-            userRepository.readerTextSize.collect { size ->
-                _uiState.update { it.copy(textSize = size) }
+    fun onAction(action: ProfileAction) {
+        when (action) {
+            ProfileAction.OnRetry -> load(showSkeleton = true)
+            ProfileAction.OnResume -> if (_uiState.value.isSignedIn && lastProfile != null) load(showSkeleton = false)
+            is ProfileAction.OnRemindersChange -> setReminders(action.enabled)
+            ProfileAction.OnTextSizeClick -> showDialog(ProfileDialog.TEXT_SIZE)
+            is ProfileAction.OnTextSizeSelect -> viewModelScope.launch {
+                userRepository.setReaderTextSize(action.size)
+                _uiState.update { it.copy(dialog = ProfileDialog.NONE) }
             }
+            ProfileAction.OnPersonalInfoClick -> showDialog(ProfileDialog.PERSONAL_INFO)
+            ProfileAction.OnPrivacyClick -> showDialog(ProfileDialog.PRIVACY)
+            ProfileAction.OnLanguageClick -> viewModelScope.launch { _events.send(ProfileEvent.Message(MSG_ONLY_UZBEK)) }
+            ProfileAction.OnLogoutClick -> showDialog(ProfileDialog.LOGOUT)
+            ProfileAction.OnLogoutConfirm -> signOut()
+            ProfileAction.OnDismissDialog -> showDialog(ProfileDialog.NONE)
+            // Navigation, handled by ProfileRoute.
+            ProfileAction.OnSignInClick, is ProfileAction.OnSavedClick -> Unit
         }
     }
 
-    private fun load() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+    private fun showDialog(dialog: ProfileDialog) = _uiState.update { it.copy(dialog = dialog) }
+
+    private fun load(showSkeleton: Boolean) {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            if (showSkeleton) _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             when (val result = userRepository.getProfile()) {
                 is AsosResult.Success -> {
-                    hasLoaded = true
-                    _uiState.update { it.withProfile(result.data) }
+                    lastProfile = result.data
+                    apply(result.data)
                 }
                 is AsosResult.Error -> _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        errorMessage = if (it.user == null) result.message else null,
-                        notice = if (it.user != null) result.message else null,
-                    )
+                    it.copy(isLoading = false, errorMessage = if (it.header == null) result.message else null)
                 }
             }
         }
     }
 
-    private fun setNotifyDaily(enabled: Boolean) {
-        val previous = _uiState.value.notifyDaily
-        _uiState.update { it.copy(notifyDaily = enabled) }
+    private fun apply(profile: ProfileOverview) {
+        val user = profile.user
+        val login = account?.login ?: user.username
+        val level = user.level
+        val points = profile.stats.points.takeIf { it > 0 } ?: user.points
+        val target = level?.nextAt?.let { next -> if (next > points) next else points + next }
+        val maxMinutes = profile.week.days.maxOfOrNull { it.minutes }?.takeIf { it > 0 } ?: 1
 
-        viewModelScope.launch {
-            val result = userRepository.updateSettings(notifyDaily = enabled)
-            if (result is AsosResult.Error) {
-                _uiState.update { it.copy(notifyDaily = previous, notice = result.message) }
-            }
-        }
-    }
-
-    private fun setTextSize(size: ReaderTextSize) {
-        _uiState.update { it.copy(textSize = size, isTextSizeSheetOpen = false) }
-        viewModelScope.launch {
-            val result = userRepository.updateSettings(textSize = size)
-            if (result is AsosResult.Error && _uiState.value.isSignedIn) {
-                _uiState.update { it.copy(notice = result.message) }
-            }
-        }
-    }
-
-    private fun setLocale(locale: String) {
-        val previous = _uiState.value.user?.locale
         _uiState.update { state ->
             state.copy(
-                isLanguageSheetOpen = false,
-                user = state.user?.copy(locale = locale),
+                isLoading = false,
+                errorMessage = null,
+                header = ProfileHeaderUi(
+                    name = UzbekFormatters.display(user.name.ifBlank { account?.displayName.orEmpty() }),
+                    initials = user.initials,
+                    handle = listOfNotNull(login?.let { "@$it" }, user.city?.let(UzbekFormatters::display))
+                        .joinToString(" · ").ifBlank { null },
+                    login = login,
+                    city = user.city,
+                    levelNumber = level?.number,
+                    levelTitle = level?.title?.let(UzbekFormatters::display),
+                    pointsLabel = UzbekFormatters.groupThousands(points),
+                    quizzesDone = profile.stats.quizzesDone,
+                    casesSolved = profile.stats.casesSolved,
+                ),
+                week = WeekUi(
+                    bars = profile.week.days.map { day ->
+                        WeekBarUi(
+                            label = day.label,
+                            minutes = day.minutes,
+                            fraction = (day.minutes.toFloat() / maxMinutes).coerceIn(0f, 1f),
+                            isToday = day.isToday,
+                        )
+                    },
+                    totalMinutes = profile.week.totalMinutes,
+                    activeDays = profile.week.activeDays,
+                    nextLevel = level?.number?.plus(1)?.takeIf { target != null },
+                    pointsLabel = UzbekFormatters.groupThousands(points),
+                    targetLabel = target?.let { UzbekFormatters.groupThousands(it) },
+                    levelProgress = if (target != null && target > 0) (points.toFloat() / target).coerceIn(0f, 1f) else 1f,
+                ),
+                achievements = AchievementsUi(
+                    earned = profile.achievementsEarned,
+                    total = profile.achievementsTotal.takeIf { it > 0 } ?: profile.achievements.size,
+                    items = profile.achievements.sortedByDescending { it.earned }.take(MAX_ACHIEVEMENTS).map {
+                        AchievementTileUi(
+                            slug = it.slug,
+                            title = UzbekFormatters.display(it.title),
+                            iconHint = listOfNotNull(it.icon, it.metric, it.slug).joinToString(" "),
+                            tone = it.tone,
+                            earned = it.earned,
+                        )
+                    },
+                ),
+                saved = SAVED_ORDER.mapNotNull { type ->
+                    val count = profile.bookmarkCounts[type] ?: 0
+                    // Kazuslar only appears when something is saved there (the design shows 3 rows).
+                    if (type == BookmarkType.CASE && count == 0) null else SavedRowUi(type, count)
+                },
+                notifyDaily = if (state.isUpdatingReminders) state.notifyDaily else user.notifyDaily,
             )
         }
+    }
+
+    private fun setReminders(enabled: Boolean) {
+        val previous = _uiState.value.notifyDaily
+        _uiState.update { it.copy(notifyDaily = enabled, isUpdatingReminders = true) }
         viewModelScope.launch {
-            val result = userRepository.updateSettings(locale = locale)
-            if (result is AsosResult.Error) {
-                _uiState.update { state ->
-                    state.copy(
-                        user = state.user?.copy(locale = previous),
-                        notice = result.message,
-                    )
+            val result = userRepository.setDailyReminders(enabled)
+            _uiState.update {
+                if (result is AsosResult.Error) {
+                    it.copy(notifyDaily = previous, isUpdatingReminders = false)
+                } else {
+                    it.copy(isUpdatingReminders = false)
                 }
             }
+            if (result is AsosResult.Error) _events.send(ProfileEvent.Message(result.message))
+        }
+    }
+
+    private fun signOut() {
+        if (_uiState.value.isSigningOut) return
+        _uiState.update { it.copy(isSigningOut = true, dialog = ProfileDialog.NONE) }
+        viewModelScope.launch {
+            authRepository.signOut()
+            _uiState.update { it.copy(isSigningOut = false) }
         }
     }
 
     private companion object {
-        const val NOT_READY = "Bu bo‘lim hali tayyor emas."
+        const val MAX_ACHIEVEMENTS = 8
+        val SAVED_ORDER = listOf(BookmarkType.ARTICLE, BookmarkType.POST, BookmarkType.TERM, BookmarkType.CASE)
+        const val MSG_ONLY_UZBEK = "Hozircha ilova faqat o‘zbek (lotin) tilida."
     }
-}
-
-private fun ProfileUiState.withProfile(profile: UserProfile): ProfileUiState = copy(
-    isLoading = false,
-    errorMessage = null,
-    user = profile.user,
-    pointsLabel = UzbekFormatters.groupThousands(profile.stats.points),
-    quizzesDone = profile.stats.quizzesDone,
-    casesSolved = profile.stats.casesSolved,
-    week = profile.week,
-    levelProgress = profile.levelProgress(),
-    achievementsEarned = profile.achievementsEarned,
-    achievementsTotal = profile.achievementsTotal,
-    achievements = profile.achievements,
-    bookmarks = profile.bookmarks,
-    notifyDaily = profile.user.notifyDaily,
-)
-
-private fun UserProfile.levelProgress(): LevelProgressUi? {
-    val nextAt = user.level.nextAt ?: return null
-    val floor = user.level.minPoints
-    val span = (nextAt - floor).coerceAtLeast(1)
-    val done = (stats.points - floor).coerceIn(0, span)
-
-    return LevelProgressUi(
-        nextLevel = user.level.number + 1,
-        pointsLabel = UzbekFormatters.groupThousands(stats.points),
-        targetLabel = UzbekFormatters.groupThousands(nextAt),
-        fraction = done.toFloat() / span.toFloat(),
-    )
 }

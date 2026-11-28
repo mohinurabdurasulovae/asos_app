@@ -1,51 +1,52 @@
+/*
+ * CommunityRepository.kt
+ * Module: :core:data   ·   Work package: WP-12
+ *
+ * Hamjamiyat: communities, posts, comments, votes. Feature ViewModels depend on this interface.
+ * Reading works for guests; joining, voting, posting and commenting need a token.
+ */
 package uz.asos.core.data.repository
 
 import uz.asos.core.common.result.AsosResult
-import uz.asos.core.model.community.CommunityTopic
 import uz.asos.core.model.community.Comment
+import uz.asos.core.model.community.CommentSort
+import uz.asos.core.model.community.Community
+import uz.asos.core.model.community.MembershipResult
+import uz.asos.core.model.community.NewPost
 import uz.asos.core.model.community.PostDetail
+import uz.asos.core.model.community.PostPage
 import uz.asos.core.model.community.PostSort
-import uz.asos.core.model.community.PostsPage
-import uz.asos.core.model.community.VoteState
+import uz.asos.core.model.community.VoteResult
 
 interface CommunityRepository {
 
-    suspend fun getCommunities(): AsosResult<List<CommunityTopic>>
+    /** GET /v1/communities */
+    suspend fun getCommunities(): AsosResult<List<Community>>
 
+    /** POST (join) or DELETE (leave) /v1/communities/{slug}/join */
+    suspend fun setMembership(slug: String, join: Boolean): AsosResult<MembershipResult>
+
+    /** GET /v1/posts. [communitySlug] null = all communities. */
     suspend fun getPosts(
-        communitySlug: String? = null,
-        sort: PostSort = PostSort.POPULAR,
+        communitySlug: String?,
+        sort: PostSort,
         query: String? = null,
         articleNumber: Int? = null,
         page: Int = 1,
-    ): AsosResult<PostsPage>
+    ): AsosResult<PostPage>
 
-    suspend fun getPost(id: Int): AsosResult<PostDetail>
+    /** GET /v1/posts/{id} with the comment tree. */
+    suspend fun getPost(postId: Int, commentSort: CommentSort = CommentSort.BEST): AsosResult<PostDetail>
 
-    suspend fun createPost(
-        title: String,
-        body: String,
-        communitySlug: String?,
-        tags: List<String> = emptyList(),
-        isAnonymous: Boolean = false,
-        articleNumber: Int? = null,
-    ): AsosResult<PostDetail>
+    /** POST /v1/posts — returns the new post. */
+    suspend fun createPost(post: NewPost): AsosResult<PostDetail>
 
-    suspend fun votePost(id: Int, vote: VoteState): AsosResult<VoteResult>
+    /** POST /v1/posts/{id}/vote. [value]: 1, -1, or 0 to remove. */
+    suspend fun votePost(postId: Int, value: Int): AsosResult<VoteResult>
 
-    suspend fun voteComment(id: Int, vote: VoteState): AsosResult<VoteResult>
+    /** POST /v1/posts/{id}/comments. [parentId] = comment being answered. */
+    suspend fun addComment(postId: Int, body: String, parentId: Int?, isAnonymous: Boolean): AsosResult<Comment>
 
-    suspend fun addComment(
-        postId: Int,
-        body: String,
-        parentId: Int? = null,
-        isAnonymous: Boolean = false,
-    ): AsosResult<Comment?>
-
-    suspend fun setMembership(slug: String, join: Boolean): AsosResult<Boolean>
+    /** POST /v1/comments/{id}/vote */
+    suspend fun voteComment(commentId: Int, value: Int): AsosResult<VoteResult>
 }
-
-data class VoteResult(
-    val upvotes: Int,
-    val myVote: VoteState,
-)

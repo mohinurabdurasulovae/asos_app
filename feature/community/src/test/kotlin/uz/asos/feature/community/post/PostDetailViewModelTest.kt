@@ -1,17 +1,23 @@
+/*
+ * PostDetailViewModelTest.kt
+ * Module: :feature:community   ·   Work package: WP-12
+ */
 package uz.asos.feature.community.post
 
 import androidx.lifecycle.SavedStateHandle
+import app.cash.turbine.test
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import uz.asos.core.common.result.AsosResult
-import uz.asos.core.model.community.VoteState
+import uz.asos.core.model.community.CommentSort
 import uz.asos.core.testing.MainDispatcherRule
 import uz.asos.core.testing.repository.FakeAuthRepository
+import uz.asos.core.testing.repository.FakeBookmarkRepository
 import uz.asos.core.testing.repository.FakeCommunityRepository
 
 class PostDetailViewModelTest {
@@ -20,147 +26,132 @@ class PostDetailViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val community = FakeCommunityRepository()
+    private val bookmarks = FakeBookmarkRepository()
     private val auth = FakeAuthRepository(signedIn = true)
 
-    private fun viewModel(postId: Int = 1) =
-        PostDetailViewModel(SavedStateHandle(mapOf("postId" to postId)), community, auth)
+    private fun viewModel(postId: Int = 101) = PostDetailViewModel(
+        SavedStateHandle(mapOf(PostDetailViewModel.POST_ID_ARG to postId)),
+        community,
+        bookmarks,
+        auth,
+    )
 
     @Test
-    fun `loads the discussion and lifts the best answer out of the thread`() {
+    fun `loads the post, best answer and community`() {
         val state = viewModel().uiState.value
 
         assertFalse(state.isLoading)
-        assertNull(state.errorMessage)
-        assertNotNull(state.post)
-        assertEquals(1, state.bestAnswer?.id)
-        assertTrue(state.bestAnswer?.isLawyer ?: false)
-        assertTrue(state.comments.none { it.isBest })
-        assertEquals(1, state.comments.size)
+        assertEquals(101, state.post?.summary?.id)
+        assertEquals(501, state.bestAnswer?.id)
+        assertEquals(listOf(502), state.threads.map { it.id })
+        assertEquals("uy-joy", state.community?.slug)
+        assertEquals(2400, state.community?.memberCount)
     }
 
     @Test
-    fun `keeps the nested reply under its parent`() {
-        val state = viewModel().uiState.value
-        val threaded = state.comments.first { it.replies.isNotEmpty() }
+    fun `missing id shows an error without calling the API`() {
+        val state = viewModel(postId = 0).uiState.value
 
-        assertEquals(1, threaded.replies.size)
-        assertEquals(threaded.id, threaded.replies.first().parentId)
+        assertEquals(PostDetailViewModel.MSG_NOT_FOUND, state.errorMessage)
+        assertTrue(community.commentSorts.isEmpty())
     }
 
     @Test
-    fun `voting the post moves the count before the server answers`() {
+    fun `joining the community updates the member count`() {
         val vm = viewModel()
-        val before = vm.uiState.value.post!!.post.upvotes
+        vm.onAction(PostDetailAction.OnJoinClick)
 
-        vm.onAction(PostDetailAction.OnPostVote(VoteState.DOWN))
-
-        assertEquals(before - 2, vm.uiState.value.post!!.post.upvotes)
-        assertEquals(VoteState.DOWN, vm.uiState.value.post!!.post.myVote)
+        assertTrue(vm.uiState.value.community?.isMember == true)
+        assertEquals(2401, vm.uiState.value.community?.memberCount)
+        assertEquals("uy-joy" to true, community.membershipCalls.single())
     }
 
     @Test
-    fun `a failed vote puts the old count back`() {
+    fun `post vote is optimistic`() {
         val vm = viewModel()
-        val before = vm.uiState.value.post!!.post.upvotes
-        community.voteResult = AsosResult.Error(message = "Internet aloqasi yo‘q")
+        vm.onAction(PostDetailAction.OnDownvote)
 
-        vm.onAction(PostDetailAction.OnPostVote(VoteState.DOWN))
-
-        assertEquals(before, vm.uiState.value.post!!.post.upvotes)
-        assertEquals("Internet aloqasi yo‘q", vm.uiState.value.notice)
+        val summary = vm.uiState.value.post?.summary
+        assertEquals(-1, summary?.myVote)
+        assertEquals(126, summary?.upvotes)
     }
 
     @Test
-    fun `voting a nested reply finds it in the thread`() {
+    fun `comment upvote toggles`() {
         val vm = viewModel()
-        val reply = vm.uiState.value.comments.first { it.replies.isNotEmpty() }.replies.first()
-        val before = reply.upvotes
+        vm.onAction(PostDetailAction.OnCommentUpvote(501))
+        assertEquals(1, vm.uiState.value.commentVotes[501])
+        assertEquals(97, vm.uiState.value.bestAnswer?.upvotes)
 
-        vm.onAction(PostDetailAction.OnCommentVote(reply.id, VoteState.UP))
-
-        val updated = vm.uiState.value.comments
-            .first { it.replies.isNotEmpty() }
-            .replies
-            .first { it.id == reply.id }
-        assertEquals(before + 1, updated.upvotes)
-        assertEquals(reply.id to VoteState.UP, community.commentVotes.last())
+        vm.onAction(PostDetailAction.OnCommentUpvote(501))
+        assertEquals(0, vm.uiState.value.commentVotes[501])
+        assertEquals(96, vm.uiState.value.bestAnswer?.upvotes)
     }
 
     @Test
-    fun `replying to a comment remembers who is being answered`() {
+    fun `sort toggle reloads comments`() {
         val vm = viewModel()
-        val comment = vm.uiState.value.comments.first()
+        vm.onAction(PostDetailAction.OnCommentSortToggle)
 
-        vm.onAction(PostDetailAction.OnReplyTo(comment.id, comment.author.name))
-
-        assertEquals(comment.id, vm.uiState.value.reply.parentId)
-        assertEquals(comment.author.name, vm.uiState.value.reply.parentAuthor)
+        assertEquals(CommentSort.NEW, vm.uiState.value.commentSort)
+        assertEquals(listOf(CommentSort.BEST, CommentSort.NEW), community.commentSorts)
+        assertFalse(vm.uiState.value.isSortLoading)
     }
 
     @Test
-    fun `a reply is only sendable once something is written`() {
+    fun `root comment is added to the end`() {
         val vm = viewModel()
-        assertFalse(vm.uiState.value.reply.canSend)
+        vm.onAction(PostDetailAction.OnReplyTextChange("Rahmat, juda foydali bo‘ldi"))
+        vm.onAction(PostDetailAction.OnSendReply)
 
-        vm.onAction(PostDetailAction.OnReplyChange("Rahmat"))
-
-        assertTrue(vm.uiState.value.reply.canSend)
+        val state = vm.uiState.value
+        assertEquals(Triple("Rahmat, juda foydali bo‘ldi", null, false), community.addedComments.single())
+        assertEquals(35, state.post?.summary?.commentCount)
+        assertEquals("Rahmat, juda foydali bo‘ldi", state.threads.last().body)
+        assertEquals("", state.reply.text)
     }
 
     @Test
-    fun `sending a reply clears the draft and reloads the thread`() {
+    fun `reply to a reply joins the same thread and opens it`() {
         val vm = viewModel()
-        val callsBefore = community.postCalls
-        vm.onAction(PostDetailAction.OnReplyChange("Rahmat, tekshiraman"))
+        vm.onAction(PostDetailAction.OnReplyClick(503, "Sardor Rahimov"))
+        assertEquals("Sardor Rahimov", vm.uiState.value.reply.parentName)
 
-        vm.onAction(PostDetailAction.OnReplySend)
+        vm.onAction(PostDetailAction.OnReplyAnonymousChange(true))
+        vm.onAction(PostDetailAction.OnReplyTextChange("Shartnomada bu band yo‘q"))
+        vm.onAction(PostDetailAction.OnSendReply)
 
-        assertEquals("", vm.uiState.value.reply.body)
+        val thread = vm.uiState.value.threads.first { it.id == 502 }
+        assertEquals(2, thread.replies.size)
+        assertTrue(thread.replies.last().author.isAnonymous)
+        assertTrue(502 in vm.uiState.value.expandedThreads)
         assertNull(vm.uiState.value.reply.parentId)
-        assertEquals(1, community.addedComments.size)
-        assertEquals(callsBefore + 1, community.postCalls)
+        assertTrue(vm.uiState.value.reply.isAnonymous)
     }
 
     @Test
-    fun `guests are asked to sign in instead of replying`() {
-        val vm = PostDetailViewModel(
-            SavedStateHandle(mapOf("postId" to 1)),
-            community,
-            FakeAuthRepository(signedIn = false),
-        )
-        vm.onAction(PostDetailAction.OnReplyChange("Rahmat"))
-
-        vm.onAction(PostDetailAction.OnReplySend)
-
-        assertTrue(community.addedComments.isEmpty())
-        assertNotNull(vm.uiState.value.notice)
-    }
-
-    @Test
-    fun `joining the topic flips the button`() {
+    fun `failed comment keeps the text`() = runTest {
+        community.commentError = AsosResult.Error("Izoh juda qisqa")
         val vm = viewModel()
-        assertFalse(vm.uiState.value.post!!.post.community!!.isMember)
+        vm.onAction(PostDetailAction.OnReplyTextChange("Salom"))
 
-        vm.onAction(PostDetailAction.OnMembershipToggle)
-
-        assertTrue(vm.uiState.value.post!!.post.community!!.isMember)
-        assertEquals("uy-joy" to true, community.memberships.last())
+        vm.events.test {
+            vm.onAction(PostDetailAction.OnSendReply)
+            assertEquals(PostDetailEvent.Message("Izoh juda qisqa"), awaitItem())
+        }
+        assertEquals("Salom", vm.uiState.value.reply.text)
+        assertFalse(vm.uiState.value.reply.isSending)
     }
 
     @Test
-    fun `shows the error when nothing is loaded and retries`() {
-        community.postResult = AsosResult.Error(message = "Internet aloqasi yo‘q")
+    fun `guests are asked to sign in before replying`() = runTest {
+        auth.setSignedIn(false)
         val vm = viewModel()
 
-        assertEquals("Internet aloqasi yo‘q", vm.uiState.value.errorMessage)
-        assertNull(vm.uiState.value.post)
-
-        community.postResult = AsosResult.Success(
-            uz.asos.core.testing.data.CommunitySampleData.rentPostDetail,
-        )
-        vm.onAction(PostDetailAction.OnRetry)
-
-        assertNull(vm.uiState.value.errorMessage)
-        assertNotNull(vm.uiState.value.post)
+        vm.events.test {
+            vm.onAction(PostDetailAction.OnReplyClick(502, "kamola_88"))
+            assertEquals(PostDetailEvent.RequireSignIn, awaitItem())
+        }
+        assertNull(vm.uiState.value.reply.parentId)
     }
 }

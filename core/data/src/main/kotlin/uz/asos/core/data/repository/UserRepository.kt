@@ -2,20 +2,21 @@ package uz.asos.core.data.repository
 
 import kotlinx.coroutines.flow.Flow
 import uz.asos.core.common.result.AsosResult
+import uz.asos.core.model.user.ProfileOverview
 import uz.asos.core.model.user.ReaderTextSize
-import uz.asos.core.model.user.UserProfile
 
 interface UserRepository {
 
+    /** Text size of the official text in the Modda reader. */
     val readerTextSize: Flow<ReaderTextSize>
 
     suspend fun setReaderTextSize(size: ReaderTextSize)
 
-    suspend fun getProfile(): AsosResult<UserProfile>
+    // ------------------------------------------------------------------ WP-11
 
-    suspend fun updateSettings(
-        locale: String? = null,
-        textSize: ReaderTextSize? = null,
-        notifyDaily: Boolean? = null,
-    ): AsosResult<UserProfile?>
+    /** GET /v1/me/profile (token required): the whole Profil screen. */
+    suspend fun getProfile(): AsosResult<ProfileOverview>
+
+    /** PATCH /v1/me { notifyDaily } — "Kunlik eslatmalar". */
+    suspend fun setDailyReminders(enabled: Boolean): AsosResult<Unit>
 }

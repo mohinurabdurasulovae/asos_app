@@ -1,82 +1,105 @@
+/*
+ * HomeUiState.kt
+ * Module: :feature:home   ·   Work package: WP-11
+ * Screen: Bosh sahifa (design artboard: Main.dc.html)
+ *
+ * Everything HomeScreen draws. No Android UI types, so the ViewModel stays testable.
+ */
 package uz.asos.feature.home
 
 data class HomeUiState(
     val isLoading: Boolean = true,
+    /** Shown full screen only when nothing has loaded yet. */
     val errorMessage: String? = null,
     val isSignedIn: Boolean = false,
-    val greeting: String = "",
-    val userName: String? = null,
-    val initials: String? = null,
-    val hasUnreadNotifications: Boolean = false,
+    val header: HomeHeaderUi = HomeHeaderUi(),
     val articleOfDay: ArticleOfDayUi? = null,
     val isArticleSaved: Boolean = false,
     val topics: List<TopicTileUi> = emptyList(),
-    val continueReading: ContinueReadingUi? = null,
-    val caseOfWeek: CaseOfWeekUi? = null,
-    val dailyQuiz: DailyQuizUi? = null,
+    val continueReading: ContinueUi? = null,
+    val caseCard: CaseCardUi? = null,
+    val daily: DailyQuestionUi? = null,
     val help: HelpUi = HelpUi(),
     val posts: List<PostUi> = emptyList(),
 ) {
-    val hasContinueSection: Boolean get() = continueReading != null || caseOfWeek != null
+    val hasContent: Boolean get() = articleOfDay != null || topics.isNotEmpty() || daily != null || posts.isNotEmpty()
 }
 
+data class HomeHeaderUi(
+    /** "Xayrli kech" */
+    val greeting: String = "",
+    /** null for guests ("Mehmon"). */
+    val name: String? = null,
+    /** "AK"; null for guests (person icon). */
+    val initials: String? = null,
+    val hasUnread: Boolean = false,
+)
+
 data class ArticleOfDayUi(
-    val articleKey: String,
-    val watermark: String,
-    val meta: String,
+    val number: Int,
+    /** With quotes: “…”. */
     val quote: String,
-    val reference: String,
+    val partNo: Int,
+    /** "VII bob · Shaxsiy huquqlar" */
+    val chapterLine: String?,
 )
 
 data class TopicTileUi(
     val slug: String,
     val title: String,
+    /** "11 modda" */
     val countLabel: String,
-    val icon: String?,
+    /** Icon name / slug used to pick an icon. */
+    val iconHint: String,
     val tone: String?,
 )
 
-data class ContinueReadingUi(
-    val articleKey: String,
+data class ContinueUi(
+    /** Chapter title, e.g. "Ijtimoiy huquqlar". */
     val title: String,
-    val meta: String,
+    /** "IX bob" */
+    val subtitle: String?,
+    /** "8 / 13 modda o‘qildi" */
     val progressLabel: String,
-    val percentLabel: String,
-    val progress: Float,
+    val percent: Int,
+    /** "Keyingi: 50-modda · Ta’lim →" */
     val nextLabel: String,
+    /** Article opened by the card. */
+    val articleNumber: Int,
 )
 
-data class CaseOfWeekUi(
-    val caseId: String,
+data class CaseCardUi(
+    val key: String,
     val title: String,
-    val progressLabel: String,
-    val progress: Float,
+    /** "2 / 3 bosqich" */
+    val stepLabel: String?,
+    val percent: Int,
 )
 
-enum class QuizOptionState { DEFAULT, SELECTED, CORRECT, WRONG }
-
-data class QuizOptionUi(
-    val id: Int,
-    val text: String,
-    val state: QuizOptionState,
-)
-
-data class DailyQuizUi(
-    val meta: String,
+data class DailyQuestionUi(
+    /** "Shaxsiy huquqlar · O‘rta" */
+    val meta: String?,
+    /** "7 kun ketma-ket" (signed in, streak > 0). */
     val streakLabel: String?,
-    val question: String,
-    val options: List<QuizOptionUi>,
-    val footer: String,
-    val explanation: String?,
-    val isAnswered: Boolean,
-    val isSubmitting: Boolean,
-) {
-    val isLocked: Boolean get() = isAnswered || isSubmitting
-}
+    val body: String,
+    val options: List<DailyOptionUi>,
+    val points: Int,
+    val selectedOptionId: Int? = null,
+    val correctOptionId: Int? = null,
+    val isSubmitting: Boolean = false,
+    val isAnswered: Boolean = false,
+    val isCorrect: Boolean? = null,
+    val pointsEarned: Int = 0,
+    val explanation: String? = null,
+    val articleNumber: Int? = null,
+)
+
+data class DailyOptionUi(val id: Int, val text: String)
 
 data class HelpUi(
-    val lawyersOnlineLabel: String? = null,
-    val termOfDayLabel: String? = null,
+    val lawyersOnline: Int = 0,
+    val termOfDay: String? = null,
+    val termSlug: String = "",
 )
 
 enum class PostBadge { LAWYER_ANSWERED, IN_DISCUSSION }
@@ -85,17 +108,14 @@ data class PostUi(
     val id: Int,
     val communityTitle: String?,
     val communityTone: String?,
+    /** "Anonim · 2 soat oldin" */
     val meta: String,
     val title: String,
-    val upvotes: String,
-    val comments: String,
+    val upvotes: Int,
+    val comments: Int,
     val badge: PostBadge,
 )
 
 sealed interface HomeEvent {
-    data object SignInRequired : HomeEvent
-    data object ArticleSaved : HomeEvent
-    data object NotificationsComingSoon : HomeEvent
-    data class PointsEarned(val points: Int) : HomeEvent
     data class Message(val text: String) : HomeEvent
 }

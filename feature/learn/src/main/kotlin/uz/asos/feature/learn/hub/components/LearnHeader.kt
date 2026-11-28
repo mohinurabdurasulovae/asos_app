@@ -1,3 +1,10 @@
+/*
+ * LearnHeader.kt
+ * Module: :feature:learn   ·   Work package: WP-07
+ *
+ * "O‘rganish" title with the streak pill (flame + days) and the points pill (star + total).
+ * Pills are shown to signed-in users only.
+ */
 package uz.asos.feature.learn.hub.components
 
 import androidx.compose.foundation.background

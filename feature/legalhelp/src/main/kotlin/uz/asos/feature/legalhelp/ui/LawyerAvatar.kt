@@ -1,3 +1,11 @@
+/*
+ * LawyerAvatar.kt
+ * Module: :feature:legalhelp   ·   Work package: WP-10
+ *
+ * Initials avatar with an optional green "online" dot, used on the lawyer cards and in the
+ * chat top bar. Kept inside this module because core:designsystem AsosAvatar is still a
+ * placeholder. TODO(WP-01): replace with AsosAvatar once it exists.
+ */
 package uz.asos.feature.legalhelp.ui
 
 import androidx.compose.foundation.background
@@ -26,10 +34,12 @@ import uz.asos.core.designsystem.theme.AsosShapes
 import uz.asos.core.designsystem.theme.AsosTextStyles
 import uz.asos.core.designsystem.theme.AsosTheme
 
+/** Avatar colours in the design: SR navy, MY light blue, BK orange. */
 enum class AvatarTone {
     NAVY, BRAND, ORANGE;
 
     companion object {
+        /** The API sends no colour, so pick one per lawyer id: stable across screens. */
         fun forId(id: Int): AvatarTone = AvatarTone.entries[Math.floorMod(id - 1, AvatarTone.entries.size)]
     }
 }
@@ -48,6 +58,7 @@ internal fun LawyerAvatar(
     modifier: Modifier = Modifier,
     size: Dp = 52.dp,
     fontSize: TextUnit = 17.sp,
+    /** Read by TalkBack instead of the initials, e.g. "Sardor Rahimov, Onlayn". */
     contentDescription: String? = null,
 ) {
     val (container, content) = tone.colors()

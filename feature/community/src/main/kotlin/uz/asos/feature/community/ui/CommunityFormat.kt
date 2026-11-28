@@ -1,33 +1,49 @@
+/*
+ * CommunityFormat.kt
+ * Module: :feature:community   ·   Work package: WP-12
+ *
+ * Text helpers (pure Kotlin, unit-testable).
+ */
 package uz.asos.feature.community.ui
 
-import java.time.Duration
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 
-internal fun String.shortAge(now: LocalDateTime = LocalDateTime.now(ZoneOffset.UTC)): String {
-    val written = runCatching { LocalDateTime.parse(this, API_FORMAT) }.getOrNull()
-        ?: return this
+private val apiTime: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
-    val minutes = Duration.between(written, now).toMinutes()
+/**
+ * Feed style: "hozir", "15 daq", "2 soat", "kecha", "3 kun", or "12.11.2026".
+ * With [withAgo] = true (post header): "2 soat oldin", "kecha", …
+ */
+internal fun timeAgoUz(utc: String?, nowMillis: Long = System.currentTimeMillis(), withAgo: Boolean = false): String? {
+    if (utc.isNullOrBlank()) return null
+    val time = try {
+        LocalDateTime.parse(utc.trim().take(19), apiTime)
+    } catch (_: DateTimeParseException) {
+        return null
+    }
+    val minutes = ((nowMillis - time.toInstant(ZoneOffset.UTC).toEpochMilli()) / 60_000L).coerceAtLeast(0)
+    val ago = if (withAgo) " oldin" else ""
     return when {
-        minutes < 1 -> "hozir"
-        minutes < 60 -> "$minutes daq"
-        minutes < 60 * 24 -> "${minutes / 60} soat"
-        minutes < 60 * 48 -> "kecha"
-        minutes < 60 * 24 * 7 -> "${minutes / (60 * 24)} kun"
-        else -> written.format(DATE_FORMAT)
+        minutes < 1 -> "hozirgina"
+        minutes < 60 -> "$minutes daq$ago"
+        minutes < 24 * 60 -> "${minutes / 60} soat$ago"
+        minutes < 48 * 60 -> "kecha"
+        minutes < 7 * 24 * 60 -> "${minutes / (24 * 60)} kun$ago"
+        else -> "%02d.%02d.%d".format(time.dayOfMonth, time.monthValue, time.year)
     }
 }
 
-internal fun memberCountLabel(count: Int): String = when {
-    count < 1_000 -> "$count a’zo"
-    else -> {
-        val thousands = count / 1_000
-        val remainder = (count % 1_000) / 100
-        if (remainder == 0) "$thousands ming a’zo" else "$thousands,$remainder ming a’zo"
-    }
+/** 2400 → "2,4 ming", 950 → "950". */
+internal fun compactCountUz(value: Int): String = when {
+    value >= 1_000_000 -> formatOneDecimal(value / 1_000_000.0) + " mln"
+    value >= 1_000 -> formatOneDecimal(value / 1_000.0) + " ming"
+    else -> value.toString()
 }
 
-private val API_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
-private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+private fun formatOneDecimal(value: Double): String {
+    val rounded = Math.round(value * 10) / 10.0
+    return if (rounded % 1.0 == 0.0) rounded.toInt().toString() else rounded.toString().replace('.', ',')
+}

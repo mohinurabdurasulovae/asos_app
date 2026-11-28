@@ -1,3 +1,9 @@
+/*
+ * LegalHelpSampleData.kt
+ * Module: :core:testing   ·   Work package: WP-02 (legal-help slice written with WP-10)
+ *
+ * Sample content from the design canvas (Yordam, Chat) for tests.
+ */
 package uz.asos.core.testing.data
 
 import uz.asos.core.model.legalhelp.AssistantAnswer

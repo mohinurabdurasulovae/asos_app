@@ -1,116 +1,73 @@
+/*
+ * ProfileSampleData.kt
+ * Module: :core:testing   ·   Work package: WP-11
+ *
+ * Sample Profil / Saqlanganlar data matching the design canvas (Profil.dc.html).
+ */
 package uz.asos.core.testing.data
 
-import uz.asos.core.model.user.Achievement
-import uz.asos.core.model.user.AchievementMetric
-import uz.asos.core.model.user.ActivityDay
-import uz.asos.core.model.user.BookmarkCounts
-import uz.asos.core.model.user.DailyGoal
-import uz.asos.core.model.user.ReaderTextSize
-import uz.asos.core.model.user.User
+import uz.asos.core.model.user.AsosUser
+import uz.asos.core.model.user.BookmarkType
+import uz.asos.core.model.user.ProfileOverview
+import uz.asos.core.model.user.ProfileStats
+import uz.asos.core.model.user.SavedItem
+import uz.asos.core.model.user.SavedPage
 import uz.asos.core.model.user.UserLevel
-import uz.asos.core.model.user.UserProfile
-import uz.asos.core.model.user.UserStats
 import uz.asos.core.model.user.WeekActivity
+import uz.asos.core.model.user.WeekDay
 
 object ProfileSampleData {
 
-    val aziza = User(
-        id = 1,
+    val user = AsosUser(
+        id = 7,
         name = "Aziza Karimova",
         username = "aziza.k",
         initials = "AK",
-        avatarUrl = null,
         city = "Toshkent",
         points = 1240,
-        level = UserLevel(number = 3, title = "Bilimdon", minPoints = 1000, nextAt = 1500),
+        level = UserLevel(number = 3, title = "Bilimdon", minPoints = 800, nextAt = 1500),
         streakDays = 7,
-        locale = "uz-Latn",
-        textSize = ReaderTextSize.MEDIUM,
+        dailyGoal = 3,
         notifyDaily = true,
-    )
-
-    val stats = UserStats(
-        points = 1240,
-        quizzesDone = 18,
-        casesSolved = 7,
-        articlesRead = 59,
-        percent = 38,
-        streakDays = 7,
     )
 
     val week = WeekActivity(
         days = listOf(
-            ActivityDay("Du", "2026-11-23", 8, 2, isToday = false, isFuture = false),
-            ActivityDay("Se", "2026-11-24", 12, 3, isToday = false, isFuture = false),
-            ActivityDay("Ch", "2026-11-25", 5, 1, isToday = false, isFuture = false),
-            ActivityDay("Pa", "2026-11-26", 9, 2, isToday = true, isFuture = false),
-            ActivityDay("Ju", "2026-11-27", 0, 0, isToday = false, isFuture = true),
-            ActivityDay("Sh", "2026-11-28", 0, 0, isToday = false, isFuture = true),
-            ActivityDay("Ya", "2026-11-29", 8, 2, isToday = false, isFuture = true),
+            WeekDay("Du", 8, 2, isToday = false, isFuture = false),
+            WeekDay("Se", 11, 3, isToday = false, isFuture = false),
+            WeekDay("Ch", 5, 1, isToday = false, isFuture = false),
+            WeekDay("Pa", 12, 3, isToday = false, isFuture = false),
+            WeekDay("Ju", 0, 0, isToday = false, isFuture = false),
+            WeekDay("Sh", 7, 2, isToday = false, isFuture = false),
+            WeekDay("Ya", 15, 3, isToday = true, isFuture = false),
         ),
         totalMinutes = 42,
         activeDays = 6,
     )
 
-    val achievements = listOf(
-        Achievement(
-            id = 1,
-            slug = "birinchi-qadam",
-            title = "Birinchi qadam",
-            hint = "Birinchi moddani o‘qing",
-            icon = "star",
-            tone = "brand",
-            metric = AchievementMetric.ARTICLES_READ,
-            threshold = 1,
-            progress = 1,
-            earned = true,
-        ),
-        Achievement(
-            id = 2,
-            slug = "7-kunlik-seriya",
-            title = "7 kunlik seriya",
-            hint = "Ketma-ket 7 kun o‘qing",
-            icon = "flame",
-            tone = "orange",
-            metric = AchievementMetric.STREAK_DAYS,
-            threshold = 7,
-            progress = 7,
-            earned = true,
-        ),
-        Achievement(
-            id = 3,
-            slug = "burchlar-bilimdoni",
-            title = "Burchlar bilimdoni",
-            hint = "Burchlar testini yeching",
-            icon = "trophy",
-            tone = "teal",
-            metric = AchievementMetric.QUIZZES_DONE,
-            threshold = 10,
-            progress = 10,
-            earned = true,
-        ),
-        Achievement(
-            id = 4,
-            slug = "kazus-ustasi",
-            title = "Kazus ustasi",
-            hint = "10 ta kazusni yeching",
-            icon = "scales",
-            tone = "purple",
-            metric = AchievementMetric.CASES_SOLVED,
-            threshold = 10,
-            progress = 7,
-            earned = false,
-        ),
+    val bookmarkCounts = mapOf(
+        BookmarkType.ARTICLE to 8,
+        BookmarkType.POST to 5,
+        BookmarkType.TERM to 12,
+        BookmarkType.CASE to 0,
     )
 
-    val profile = UserProfile(
-        user = aziza,
-        stats = stats,
+    val profile = ProfileOverview(
+        user = user,
+        stats = ProfileStats(points = 1240, quizzesDone = 18, casesSolved = 7, articlesRead = 59, percent = 38, streakDays = 7),
         week = week,
-        dailyGoal = DailyGoal(goal = 3, done = 2, completed = false),
         achievementsEarned = 3,
         achievementsTotal = 12,
-        achievements = achievements,
-        bookmarks = BookmarkCounts(articles = 8, terms = 12, posts = 5, cases = 2),
+        achievements = LearnSampleData.achievements,
+        bookmarkCounts = bookmarkCounts,
+    )
+
+    val savedArticles = SavedPage(
+        items = listOf(
+            SavedItem(BookmarkType.ARTICLE, id = 51, number = 50, slug = "50-modda", title = "Ta’lim olish huquqi", subtitle = "Har kim ta’lim olish huquqiga ega."),
+            SavedItem(BookmarkType.ARTICLE, id = 28, number = 27, slug = "27-modda", title = "27-modda", subtitle = "Har kim shaxsiy erkinlik va daxlsizlik huquqiga ega."),
+        ),
+        counts = bookmarkCounts,
+        hasMore = false,
     )
 }

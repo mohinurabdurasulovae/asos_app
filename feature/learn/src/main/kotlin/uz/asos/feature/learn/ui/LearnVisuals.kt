@@ -1,3 +1,10 @@
+/*
+ * LearnVisuals.kt
+ * Module: :feature:learn   ·   Work package: WP-07
+ *
+ * Icon and colour choices shared by the O‘rganish and Test savoli screens. The API's `icon`
+ * names are not a fixed list yet, so icons are picked from the icon name, topic slug or title.
+ */
 package uz.asos.feature.learn.ui
 
 import androidx.compose.ui.graphics.Color
@@ -9,6 +16,7 @@ import uz.asos.core.designsystem.icon.AsosIcons
 import uz.asos.core.designsystem.theme.AsosColors
 import uz.asos.core.model.learning.QuizDifficulty
 
+/** Icon colour + soft background, as in the design's 44 dp icon tiles. */
 internal data class IconTone(val content: Color, val container: Color)
 
 internal object LearnTones {
@@ -22,6 +30,7 @@ internal object LearnTones {
 
     private val cycle = listOf(Brand, Teal, Purple, Orange, Navy)
 
+    /** The API tone; when it is missing, a stable colour from [fallbackKey]. */
     fun of(tone: String?, fallbackKey: String): IconTone = when (tone?.lowercase()) {
         "brand", "blue" -> Brand
         "teal", "green" -> Teal
@@ -33,6 +42,7 @@ internal object LearnTones {
     }
 }
 
+/** Icon for a quiz row, from its icon name / topic slug / title. */
 internal fun quizIcon(hint: String): ImageVector {
     val key = hint.lowercase()
     return when {
@@ -50,6 +60,7 @@ internal fun quizIcon(hint: String): ImageVector {
     }
 }
 
+/** Icon for an achievement, from its icon name / metric / slug. */
 internal fun achievementIcon(hint: String): ImageVector {
     val key = hint.lowercase()
     return when {
@@ -64,6 +75,7 @@ internal fun achievementIcon(hint: String): ImageVector {
     }
 }
 
+/** Default tone of an achievement when the API sends none. */
 internal fun achievementTone(tone: String?, hint: String): IconTone {
     if (tone != null) return LearnTones.of(tone, hint)
     val key = hint.lowercase()
@@ -75,12 +87,14 @@ internal fun achievementTone(tone: String?, hint: String): IconTone {
     }
 }
 
+/** "Boshlang‘ich" / "O‘rta" / "Murakkab" — same labels as the selector. */
 internal fun QuizDifficulty.label(): String = when (this) {
     QuizDifficulty.EASY -> "Boshlang‘ich"
     QuizDifficulty.MEDIUM -> "O‘rta"
     QuizDifficulty.HARD -> "Murakkab"
 }
 
+/** Filled flame (the stroked AsosIcons.Flame is used elsewhere). */
 internal val FlameFilled: ImageVector by lazy {
     ImageVector.Builder(
         name = "FlameFilled",

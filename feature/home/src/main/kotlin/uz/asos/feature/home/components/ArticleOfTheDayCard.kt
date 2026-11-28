@@ -1,3 +1,11 @@
+/*
+ * ArticleOfTheDayCard.kt
+ * Module: :feature:home   ·   Work package: WP-11
+ * Screen: Bosh sahifa (design artboard: Main.dc.html)
+ *
+ * Blue "Kun moddasi" card: big faint serif number, chip + chapter line, serif quote,
+ * "33-modda, 1-qism", "Sodda tilda o‘qish →" and the save button.
+ */
 package uz.asos.feature.home.components
 
 import androidx.compose.foundation.background
@@ -19,13 +27,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,14 +44,6 @@ import uz.asos.core.designsystem.theme.AsosTextStyles
 import uz.asos.core.designsystem.theme.AsosTheme
 import uz.asos.feature.home.ArticleOfDayUi
 import uz.asos.feature.home.R
-
-private val WatermarkStyle = AsosTextStyles.ArticleNumberDisplay.copy(fontSize = 176.sp, lineHeight = 176.sp)
-private val QuoteStyle = AsosTextStyles.SerifQuote.copy(
-    fontSize = 23.sp,
-    lineHeight = 30.sp,
-    fontStyle = FontStyle.Normal,
-    fontWeight = FontWeight.SemiBold,
-)
 
 @Composable
 internal fun ArticleOfTheDayCard(
@@ -57,7 +57,7 @@ internal fun ArticleOfTheDayCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(AsosShapes.R26)
-            .background(AsosColors.Brand600),
+            .background(AsosColors.BrandHero),
     ) {
         Box(
             modifier = Modifier
@@ -67,13 +67,13 @@ internal fun ArticleOfTheDayCard(
                 .background(AsosColors.Brand500, AsosShapes.Circle),
         )
         Text(
-            text = article.watermark,
-            style = WatermarkStyle,
-            color = AsosColors.Surface.copy(alpha = 0.10f),
-            maxLines = 1,
+            text = article.number.toString(),
+            style = AsosTextStyles.SerifNumber.copy(fontSize = 176.sp, lineHeight = 176.sp, fontWeight = FontWeight.Bold),
+            color = Color.White.copy(alpha = 0.10f),
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .offset(x = (-14).dp, y = (-28).dp),
+                .offset(x = (-14).dp, y = (-28).dp)
+                .clearAndSetSemantics { },
         )
         Column(
             modifier = Modifier.padding(20.dp),
@@ -88,88 +88,77 @@ internal fun ArticleOfTheDayCard(
                         .background(AsosColors.Surface, AsosShapes.Pill)
                         .padding(horizontal = 11.dp, vertical = 6.dp),
                 )
-                Text(
-                    text = article.meta,
-                    style = AsosTextStyles.Meta.copy(fontWeight = FontWeight.SemiBold),
-                    color = AsosColors.Surface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                if (article.chapterLine != null) {
+                    Text(
+                        text = article.chapterLine,
+                        style = AsosTextStyles.Meta.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
+                        color = AsosColors.Surface,
+                        maxLines = 1,
+                    )
+                }
             }
             Text(
                 text = article.quote,
-                style = QuoteStyle,
+                style = AsosTextStyles.SerifQuote.copy(fontSize = 23.sp, lineHeight = 30.4.sp, fontWeight = FontWeight.SemiBold),
                 color = AsosColors.Surface,
-                maxLines = 6,
-                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 300.dp),
             )
             Text(
-                text = article.reference,
+                text = stringResource(R.string.home_article_part, article.number, article.partNo),
                 style = AsosTextStyles.Subtitle.copy(fontWeight = FontWeight.Bold),
                 color = AsosColors.Surface,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ReadButton(onClick = onReadClick, modifier = Modifier.weight(1f))
-                SaveButton(isSaved = isSaved, onClick = onSaveClick)
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(AsosShapes.R15)
+                        .background(AsosColors.Surface)
+                        .clickable(role = Role.Button, onClick = onReadClick),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.home_read_plain),
+                        style = AsosTextStyles.Button.copy(fontSize = 14.5.sp, fontWeight = FontWeight.ExtraBold),
+                        color = AsosColors.Brand600,
+                    )
+                    Icon(AsosIcons.ArrowRight, contentDescription = null, tint = AsosColors.Brand600, modifier = Modifier.size(18.dp))
+                }
+                val saveLabel = stringResource(R.string.home_save)
+                val savedLabel = stringResource(R.string.home_saved)
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(AsosShapes.R15)
+                        .background(if (isSaved) Color.White.copy(alpha = 0.16f) else Color.Transparent)
+                        .border(1.dp, Color.White.copy(alpha = 0.35f), AsosShapes.R15)
+                        .clickable(role = Role.Button, onClick = onSaveClick)
+                        .clearAndSetSemantics {
+                            contentDescription = saveLabel
+                            if (isSaved) stateDescription = savedLabel
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (isSaved) AsosIcons.BookmarkFilled else AsosIcons.Bookmark,
+                        contentDescription = null,
+                        tint = AsosColors.Surface,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
     }
 }
 
-@Composable
-private fun ReadButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .height(48.dp)
-            .clip(AsosShapes.R15)
-            .background(AsosColors.Surface)
-            .clickable(role = Role.Button, onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-    ) {
-        Text(
-            text = stringResource(R.string.home_read_plain),
-            style = AsosTextStyles.Button.copy(fontSize = 14.5.sp),
-            color = AsosColors.Brand600,
-        )
-        Icon(AsosIcons.ArrowRight, contentDescription = null, tint = AsosColors.Brand600, modifier = Modifier.size(18.dp))
-    }
-}
-
-@Composable
-private fun SaveButton(isSaved: Boolean, onClick: () -> Unit) {
-    val label = stringResource(if (isSaved) R.string.home_saved else R.string.home_save)
-    Box(
-        modifier = Modifier
-            .size(48.dp)
-            .clip(AsosShapes.R15)
-            .border(1.dp, AsosColors.Surface.copy(alpha = 0.35f), AsosShapes.R15)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = if (isSaved) AsosIcons.BookmarkFilled else AsosIcons.Bookmark,
-            contentDescription = null,
-            tint = AsosColors.Surface,
-            modifier = Modifier.size(20.dp),
-        )
-    }
-}
-
-@Preview(widthDp = 390)
+@Preview(showBackground = true, backgroundColor = 0xFFF5F8FC)
 @Composable
 private fun ArticleOfTheDayCardPreview() {
     AsosTheme {
         ArticleOfTheDayCard(
-            article = ArticleOfDayUi(
-                articleKey = "33",
-                watermark = "33",
-                meta = "VII bob · Shaxsiy huquqlar",
-                quote = "“Har kim fikrlash, so‘z va e’tiqod erkinligi huquqiga ega.”",
-                reference = "33-modda, 1-qism",
-            ),
+            article = ArticleOfDayUi(33, "“Har kim fikrlash, so‘z va e’tiqod erkinligi huquqiga ega.”", 1, "VII bob · Shaxsiy huquqlar"),
             isSaved = false,
             onReadClick = {},
             onSaveClick = {},

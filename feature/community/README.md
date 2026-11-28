@@ -1,56 +1,68 @@
-# :feature:community · Hamjamiyat
+# :feature:community · Hamjamiyat + Muhokama (Community Q&A)
 
-**Work package:** WP-09. Owner: _assign a name here_
+**Work package:** WP-12 (was WP-09). Status: implemented.
 
 | Screen | Design artboard | Entry file | Route |
 |---|---|---|---|
-| Hamjamiyat | `Hamjamiyat.dc.html` | `feed/CommunityFeedScreen.kt` | `community?articleNumber=` |
-| Muhokama | `Post.dc.html` | `post/PostDetailScreen.kt` | `post/{postId}` |
-
-Hamjamiyat is a tab, so it has no back button and the app module draws the bottom bar.
-`CommunityRoute(articleNumber)` narrows the feed to one article, which is how the Modda
-reader links into it.
+| Hamjamiyat | `Hamjamiyat.dc.html` | `feed/CommunityFeedScreen.kt` | `CommunityRoute(articleNumber = 0)` (bottom-bar tab) |
+| Muhokama | `Post.dc.html` | `post/PostDetailScreen.kt` | `PostRoute(postId)` |
 
 ## Folder layout
 
 ```
 community/
-├── navigation/   public entry point: the only file the app module uses
-├── feed/     CommunityFeedScreen · ViewModel · UiState · Action · components/
-├── post/     PostDetailScreen · ViewModel · UiState · Action · components/
-├── ui/       CommunityFormat: "2 soat", "2,4 ming a'zo"
+├── navigation/   communityScreens(navController, onNavigate) — the only file the app module uses
+├── feed/         CommunityFeedScreen · ViewModel · UiState · Action
+│   └── components/  CommunityTopBar · CommunityTopicChips · AskQuestionButton (composer prompt + FAB)
+│                    FeedSortTabs · PostCard (+ VoteColumn) · AskQuestionSheet
+├── post/         PostDetailScreen · ViewModel · UiState · Action
+│   └── components/  PostHeader (top bar + post body) · PostActionBar · LawyerAnswerCard
+│                    ReplyThread (+ CommentsHeader) · ReplyComposer
+└── ui/           CommunityFormat (timeAgoUz, compactCountUz) · CommunityVisuals (tones, icons, avatar)
 ```
 
-`feed/components/VoteColumn.kt` is local because `core:designsystem/VoteControl.kt` is still
-a placeholder; move it to core when that lands.
+## What the screens do
 
-## API endpoints used (through `core:data`'s CommunityRepository)
+**Hamjamiyat**
+- Round community filters (`GET /v1/communities`), "Barchasi" first.
+- Sort tabs Ommabop / Yangi / Javobsiz / Obunalar. Obunalar needs an account; guests see a sign-in prompt.
+- Search button opens an inline field; the feed reloads 300 ms after typing stops (`q`).
+- Opened as `CommunityRoute(articleNumber = 31)` from an article, the feed shows only that article's
+  discussions, with a "31-modda bo‘yicha ×" chip to clear the filter.
+- Post cards: optimistic up/down votes (rolled back if the request fails), Saqlash, Ulashish (share sheet),
+  lawyer's best answer preview, and status chips (awaiting / answered).
+- Endless scroll (`page`), pull to refresh, quiet refresh on return.
+- "Savol berish" (FAB, composer row or empty state) opens a sheet: community, question (10–255),
+  details (20–8000), optional article number (1–155), anonymous switch. After posting, the new
+  discussion opens.
+- The bookmark button opens Saqlanganlar filtered to posts (`BookmarksRoute(kind = "post")`).
 
-- `GET /v1/communities` — the topic chips
-- `GET /v1/posts` (`community`, `sort`, `q`, `article`, paging) — the feed
-- `GET /v1/posts/{id}` — one discussion with its comment tree
-- `POST /v1/posts` — "Savol berish"
+**Muhokama**
+- Top bar: community, member count ("2,4 ming a’zo") and Qo‘shilish / A’zosiz.
+- Post: author (anonymous authors get a grey avatar), title, body, article chip (opens the article), tags.
+- Vote pill, comment count, save, share.
+- Comments: "Eng yaxshilari / Yangilari" toggle (`commentSort`), pinned lawyer answer card with the
+  article link, disclaimer and "Advokatga yozish" (opens Huquqiy yordam), then threads. Replies show
+  the first one until "N ta javobni ko‘rish". The post's author is marked "Muallif".
+- Composer at the bottom: answer the post or, after "Javob berish", a comment (the API keeps two
+  levels, so a reply to a reply joins the same thread). Optional anonymous answer.
+
+Voting, posting, commenting, saving and joining need an account: guests are sent to Kirish
+(`LoginRoute`), which closes itself after signing in and the screen reloads.
+
+## API endpoints used (through `core:data` repositories)
+
+- `GET /v1/communities`, `POST|DELETE /v1/communities/{slug}/join`
+- `GET /v1/posts?community&sort&q&article&page&perPage`
+- `POST /v1/posts`
+- `GET /v1/posts/{id}?commentSort=best|new`
 - `POST /v1/posts/{id}/vote`, `POST /v1/comments/{id}/vote`
-- `POST /v1/posts/{id}/comments` — replies
-- `POST` / `DELETE /v1/communities/{slug}/join`
+- `POST /v1/posts/{id}/comments`
+- `POST /v1/me/bookmarks`, `DELETE /v1/me/bookmarks/post/{id}`
 
 See [`docs/api/openapi.yaml`](../../docs/api/openapi.yaml).
 
-Votes move the arrow and the count before the server answers, and roll back on failure.
-Comments nest one level: the API lifts anything deeper to the root.
+## Tests
 
-## Not built
-
-- Saving a discussion and "Ulashish" on the Muhokama action bar: no endpoint is wired yet,
-  so saving shows a notice instead of pretending.
-- The composer avatar shows initials only once `GET /v1/me/profile` has been read elsewhere;
-  guests get a generic icon.
-
-## Done when
-
-- [x] Screens match the design artboards (spacing, colours, fonts, states)
-- [x] UiState covers loading, empty and error states
-- [x] Guests are asked to sign in instead of hitting a 401
-- [x] ViewModel unit tests pass
-- [x] Previews exist for each screen
-- [x] Only depends on `core:*` modules
+`./gradlew :feature:community:testDebugUnitTest` — feed and discussion ViewModels against
+`FakeCommunityRepository` / `CommunitySampleData` from `core:testing`.

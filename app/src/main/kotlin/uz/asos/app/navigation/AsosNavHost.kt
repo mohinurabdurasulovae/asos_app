@@ -1,11 +1,31 @@
+/*
+ * AsosNavHost.kt
+ * Module: :app   ·   Work package: WP-00
+ *
+ * NavHost that calls each feature's <feature>Screens() from its navigation/ file.
+ *
+ * Implemented features: home (Bosh sahifa), constitution (Konstitutsiya, Modda), learn
+ * (O‘rganish, Test savoli), profile (Profil, Saqlanganlar), auth (Kirish), legalhelp
+ * (Huquqiy yordam, Chat), community (Hamjamiyat, Muhokama). Every other route shows ComingSoonScreen so navigation from the
+ * finished screens never crashes. When a feature lands, replace its comingSoon(...) lines.
+ *
+ * Start destination: Bosh sahifa (HomeRoute). Guests can browse; screens that need an account
+ * open Kirish (LoginRoute), which closes itself after signing in.
+ */
 package uz.asos.app.navigation
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import uz.asos.app.R
+import uz.asos.app.ui.ComingSoonScreen
 import uz.asos.core.navigation.AsosRoute
 import uz.asos.core.navigation.HomeRoute
+import uz.asos.core.navigation.TopLevelDestination
 import uz.asos.feature.auth.navigation.authScreens
 import uz.asos.feature.cases.navigation.casesScreens
 import uz.asos.feature.community.navigation.communityScreens
@@ -23,22 +43,37 @@ fun AsosNavHost(
     modifier: Modifier = Modifier,
 ) {
     val onNavigate: (AsosRoute) -> Unit = { route -> navController.navigate(route) }
+    val onBack: () -> Unit = { navController.navigateUp() }
+    // Tab screens opened from inside a screen (e.g. Bosh sahifa → Profil) behave like the bottom bar.
+    val onOpenTab: (AsosRoute) -> Unit = { route ->
+        val tab = TopLevelDestination.entries.firstOrNull { it.routeClass == route::class }
+        if (tab != null) navigateToTab(navController, tab) else navController.navigate(route)
+    }
 
     NavHost(
         navController = navController,
         startDestination = HomeRoute,
         modifier = modifier,
     ) {
-        authScreens(navController = navController)
-        homeScreens(onNavigate = onNavigate)
+        homeScreens(onNavigate = onNavigate, onOpenTab = onOpenTab)
         constitutionScreens(navController = navController, onNavigate = onNavigate)
-        dictionaryScreens(navController = navController, onNavigate = onNavigate)
         learnScreens(navController = navController, onNavigate = onNavigate)
-        casesScreens(navController = navController, onNavigate = onNavigate)
-        communityScreens(navController = navController, onNavigate = onNavigate)
-        legalHelpScreens(navController = navController, onNavigate = onNavigate)
         profileScreens(navController = navController, onNavigate = onNavigate)
+        authScreens(navController = navController)
+        legalHelpScreens(navController = navController, onNavigate = onNavigate)
+        communityScreens(navController = navController, onNavigate = onNavigate)
+        dictionaryScreens(navController = navController, onNavigate = onNavigate)
+        casesScreens(navController = navController, onNavigate = onNavigate)
         searchScreens(navController = navController, onNavigate = onNavigate)
+    }
+}
 
+/** Placeholder destination. [onBack] = null on tab screens (they have no back button). */
+private inline fun <reified T : Any> NavGraphBuilder.comingSoon(
+    @StringRes titleRes: Int,
+    noinline onBack: (() -> Unit)?,
+) {
+    composable<T> {
+        ComingSoonScreen(titleRes = titleRes, onBack = onBack)
     }
 }

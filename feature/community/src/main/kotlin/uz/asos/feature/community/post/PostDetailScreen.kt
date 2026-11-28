@@ -1,66 +1,95 @@
+/*
+ * PostDetailScreen.kt
+ * Module: :feature:community   ·   Work package: WP-12
+ * Screen: Muhokama (design artboard: Post.dc.html)
+ *
+ * [PostDetailRoute] is stateful (ViewModel, snackbars, navigation, share sheet);
+ * [PostDetailScreen] is stateless and previewable.
+ */
 package uz.asos.feature.community.post
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Snackbar
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.delay
+import uz.asos.core.common.text.UzbekFormatters
 import uz.asos.core.designsystem.theme.AsosColors
-import uz.asos.core.designsystem.theme.AsosSpacing
 import uz.asos.core.designsystem.theme.AsosTextStyles
 import uz.asos.core.designsystem.theme.AsosTheme
+import uz.asos.core.model.community.Comment
+import uz.asos.core.model.community.PostDetail
 import uz.asos.core.ui.preview.AsosPreviews
 import uz.asos.core.ui.state.ErrorState
 import uz.asos.core.ui.state.LoadingState
 import uz.asos.feature.community.R
+import uz.asos.feature.community.post.components.CommentsHeader
 import uz.asos.feature.community.post.components.LawyerAnswerCard
 import uz.asos.feature.community.post.components.PostActionBar
-import uz.asos.feature.community.post.components.PostHeader
-import uz.asos.feature.community.post.components.PostTopBar
+import uz.asos.feature.community.post.components.PostBody
+import uz.asos.feature.community.post.components.PostDetailTopBar
 import uz.asos.feature.community.post.components.ReplyComposer
 import uz.asos.feature.community.post.components.ReplyThread
-
-private const val NoticeMillis = 2_500L
+import uz.asos.feature.community.post.components.SectionBand
 
 @Composable
 internal fun PostDetailRoute(
     onBack: () -> Unit,
-    onOpenArticle: (number: Int) -> Unit,
-    onOpenChat: (lawyerId: Int) -> Unit,
+    onOpenArticle: (Int) -> Unit,
+    onOpenLegalHelp: () -> Unit,
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PostDetailViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val focusRequester = remember { FocusRequester() }
+    val context = LocalContext.current
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is PostDetailEvent.Message -> snackbarHostState.showSnackbar(event.text)
+                PostDetailEvent.RequireSignIn -> onSignIn()
+                PostDetailEvent.FocusComposer -> runCatching { focusRequester.requestFocus() }
+            }
+        }
+    }
+    LifecycleResumeEffect(Unit) {
+        viewModel.onAction(PostDetailAction.OnResume)
+        onPauseOrDispose { }
+    }
 
     PostDetailScreen(
         uiState = uiState,
+        snackbarHostState = snackbarHostState,
+        focusRequester = focusRequester,
         onAction = { action ->
             when (action) {
-                PostDetailAction.OnBackClick -> onBack()
-                is PostDetailAction.OnArticleClick -> onOpenArticle(action.number)
-                is PostDetailAction.OnWriteToLawyer -> onOpenChat(action.lawyerId)
+                PostDetailAction.OnBack -> onBack()
                 PostDetailAction.OnSignInClick -> onSignIn()
+                is PostDetailAction.OnArticleClick -> onOpenArticle(action.number)
+                PostDetailAction.OnLegalHelpClick -> onOpenLegalHelp()
+                PostDetailAction.OnShareClick -> uiState.post?.let { sharePost(context, it) }
                 else -> viewModel.onAction(action)
             }
         },
@@ -73,158 +102,166 @@ internal fun PostDetailScreen(
     uiState: PostDetailUiState,
     onAction: (PostDetailAction) -> Unit,
     modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    focusRequester: FocusRequester = remember { FocusRequester() },
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(AsosColors.Background),
-    ) {
-        val detail = uiState.post
-        when {
-            uiState.isLoading && detail == null ->
-                LoadingState(
-                    modifier = Modifier.statusBarsPadding(),
-                    blocks = listOf(40.dp, 150.dp, 40.dp, 200.dp, 120.dp),
-                )
-
-            uiState.errorMessage != null && detail == null ->
-                ErrorState(
-                    title = stringResource(R.string.community_post_error_title),
-                    message = uiState.errorMessage,
-                    onRetry = { onAction(PostDetailAction.OnRetry) },
-                    modifier = Modifier.statusBarsPadding(),
-                )
-
-            detail != null -> Column(modifier = Modifier.fillMaxSize()) {
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .statusBarsPadding(),
-                    contentPadding = PaddingValues(
-                        start = AsosSpacing.l,
-                        end = AsosSpacing.l,
-                        bottom = AsosSpacing.l,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(AsosSpacing.m),
-                ) {
-                    item {
-                        PostTopBar(
-                            post = detail.post,
-                            onBack = { onAction(PostDetailAction.OnBackClick) },
-                            onMembershipToggle = {
-                                onAction(PostDetailAction.OnMembershipToggle)
-                            },
-                        )
-                    }
-
-                    item {
-                        PostHeader(
-                            post = detail.post,
-                            body = detail.body,
-                            onArticleClick = { onAction(PostDetailAction.OnArticleClick(it)) },
-                        )
-                    }
-
-                    item {
-                        PostActionBar(
-                            upvotes = detail.post.upvotes,
-                            myVote = detail.post.myVote,
-                            commentCount = uiState.commentCount,
-                            isSaved = detail.post.isSaved,
-                            onVote = { onAction(PostDetailAction.OnPostVote(it)) },
-                            onSaveToggle = { onAction(PostDetailAction.OnSaveToggle) },
-                            onShare = { onAction(PostDetailAction.OnShareClick) },
-                        )
-                    }
-
-                    item { HorizontalDivider(color = AsosColors.Divider) }
-
-                    item {
-                        Text(
-                            text = stringResource(
-                                R.string.community_comments_count,
-                                uiState.commentCount,
-                            ),
-                            style = AsosTextStyles.RowTitle,
-                        )
-                    }
-
-                    uiState.bestAnswer?.let { best ->
-                        item(key = "best-${best.id}") {
-                            LawyerAnswerCard(
-                                comment = best,
-                                disclaimer = detail.disclaimer,
-                                onVote = { vote ->
-                                    onAction(PostDetailAction.OnCommentVote(best.id, vote))
-                                },
-                                onReply = {
-                                    onAction(
-                                        PostDetailAction.OnReplyTo(best.id, best.author.name),
-                                    )
-                                },
-                                onArticleClick = {
-                                    onAction(PostDetailAction.OnArticleClick(it))
-                                },
-                                onWriteToLawyer = {
-                                    onAction(PostDetailAction.OnWriteToLawyer(it))
-                                },
-                            )
-                        }
-                    }
-
-                    items(uiState.comments, key = { it.id }) { comment ->
-                        ReplyThread(
-                            comment = comment,
-                            isPostAuthor = comment.author.id != null &&
-                                comment.author.id == detail.post.author.id,
-                            onVote = { id, vote ->
-                                onAction(PostDetailAction.OnCommentVote(id, vote))
-                            },
-                            onReply = { id, name ->
-                                onAction(PostDetailAction.OnReplyTo(id, name))
-                            },
-                        )
-                    }
-                }
-
+    val post = uiState.post
+    Scaffold(
+        modifier = modifier,
+        containerColor = AsosColors.Surface,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            PostDetailTopBar(
+                communityRef = post?.summary?.community,
+                community = uiState.community,
+                isJoining = uiState.isJoining,
+                onBack = { onAction(PostDetailAction.OnBack) },
+                onJoinClick = { onAction(PostDetailAction.OnJoinClick) },
+            )
+        },
+        bottomBar = {
+            if (post != null) {
                 ReplyComposer(
                     draft = uiState.reply,
-                    onBodyChange = { onAction(PostDetailAction.OnReplyChange(it)) },
-                    onAnonymousChange = {
-                        onAction(PostDetailAction.OnReplyAnonymousChange(it))
-                    },
-                    onSend = { onAction(PostDetailAction.OnReplySend) },
-                    onCancelReply = { onAction(PostDetailAction.OnReplyTo(null, null)) },
+                    isSignedIn = uiState.isSignedIn,
+                    focusRequester = focusRequester,
+                    onTextChange = { onAction(PostDetailAction.OnReplyTextChange(it)) },
+                    onAnonymousChange = { onAction(PostDetailAction.OnReplyAnonymousChange(it)) },
+                    onCancelReply = { onAction(PostDetailAction.OnCancelReply) },
+                    onSend = { onAction(PostDetailAction.OnSendReply) },
+                    onSignIn = { onAction(PostDetailAction.OnSignInClick) },
                 )
             }
-        }
-
-        uiState.notice?.let { notice ->
-            /* Xabar o'zi yo'qolsin — foydalanuvchi uni yopib yurmasin. */
-            LaunchedEffect(notice) {
-                delay(NoticeMillis)
-                onAction(PostDetailAction.OnNoticeDismiss)
-            }
-            Snackbar(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 96.dp, start = AsosSpacing.l, end = AsosSpacing.l),
-                containerColor = AsosColors.Navy,
-            ) {
-                Text(text = notice, style = AsosTextStyles.BodySmall, color = AsosColors.Surface)
+        },
+    ) { padding ->
+        val error = uiState.errorMessage
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(padding),
+        ) {
+            when {
+                uiState.isLoading -> LoadingState(
+                    modifier = Modifier.padding(20.dp),
+                    blocks = listOf(36.dp, 60.dp, 140.dp, 40.dp, 200.dp),
+                )
+                post == null -> ErrorState(
+                    message = error ?: stringResource(R.string.community_post_load_error),
+                    title = stringResource(R.string.community_post_load_error),
+                    onRetry = { onAction(PostDetailAction.OnRetry) },
+                    modifier = Modifier.padding(vertical = 32.dp),
+                )
+                else -> PostContent(uiState = uiState, post = post, onAction = onAction)
             }
         }
     }
 }
 
+@Composable
+private fun PostContent(
+    uiState: PostDetailUiState,
+    post: PostDetail,
+    onAction: (PostDetailAction) -> Unit,
+) {
+    val postAuthorId = post.summary.author.id
+    val isPostAuthor: (Comment) -> Boolean = { comment ->
+        (postAuthorId != null && comment.author.id == postAuthorId) || (post.isMine && comment.isMine)
+    }
+    val onReply: (Comment) -> Unit = { comment ->
+        onAction(PostDetailAction.OnReplyClick(comment.id, comment.author.name))
+    }
+    val best = uiState.bestAnswer
+    val threads = uiState.threads
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 24.dp),
+    ) {
+        item(key = "post") {
+            PostBody(
+                post = post,
+                nowMillis = uiState.nowMillis,
+                onArticleClick = { onAction(PostDetailAction.OnArticleClick(it)) },
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp),
+            )
+        }
+        item(key = "actions") {
+            PostActionBar(
+                summary = post.summary,
+                onUpvote = { onAction(PostDetailAction.OnUpvote) },
+                onDownvote = { onAction(PostDetailAction.OnDownvote) },
+                onSave = { onAction(PostDetailAction.OnSaveClick) },
+                onShare = { onAction(PostDetailAction.OnShareClick) },
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 18.dp),
+            )
+        }
+        item(key = "band") { SectionBand() }
+        item(key = "comments-header") {
+            CommentsHeader(
+                count = post.summary.commentCount,
+                sort = uiState.commentSort,
+                isSortLoading = uiState.isSortLoading,
+                onSortToggle = { onAction(PostDetailAction.OnCommentSortToggle) },
+                modifier = Modifier.padding(start = 20.dp, end = 12.dp, top = 18.dp, bottom = 8.dp),
+            )
+        }
+        best?.let { answer ->
+            item(key = "best-${answer.id}") {
+                LawyerAnswerCard(
+                    comment = answer,
+                    myVote = uiState.commentVotes[answer.id] ?: 0,
+                    disclaimer = post.disclaimer,
+                    nowMillis = uiState.nowMillis,
+                    onUpvote = { onAction(PostDetailAction.OnCommentUpvote(answer.id)) },
+                    onReply = { onReply(answer) },
+                    onArticleClick = { onAction(PostDetailAction.OnArticleClick(it)) },
+                    onWriteLawyer = { onAction(PostDetailAction.OnLegalHelpClick) },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+        }
+        if (best == null && threads.isEmpty()) {
+            item(key = "no-comments") {
+                Text(
+                    text = stringResource(R.string.community_no_comments),
+                    style = AsosTextStyles.BodySmall,
+                    color = AsosColors.Text2,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                )
+            }
+        }
+        items(threads, key = { "c-${it.id}" }) { comment ->
+            ReplyThread(
+                comment = comment,
+                expanded = comment.id in uiState.expandedThreads,
+                isPostAuthor = isPostAuthor,
+                myVotes = uiState.commentVotes,
+                nowMillis = uiState.nowMillis,
+                onUpvote = { onAction(PostDetailAction.OnCommentUpvote(it)) },
+                onReply = onReply,
+                onToggleReplies = { onAction(PostDetailAction.OnToggleReplies(comment.id)) },
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp),
+            )
+        }
+    }
+}
+
+private fun sharePost(context: Context, post: PostDetail) {
+    val text = buildString {
+        append(UzbekFormatters.display(post.summary.title))
+        val body = post.body.ifBlank { post.summary.excerpt.orEmpty() }
+        if (body.isNotBlank()) append("\n\n").append(UzbekFormatters.display(body.take(600)))
+        append("\n\n— ").append(context.getString(R.string.community_share_footer))
+    }
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    context.startActivity(Intent.createChooser(send, context.getString(R.string.community_share)))
+}
+
 @AsosPreviews
 @Composable
-private fun PostDetailScreenPreview() {
-    AsosTheme {
-        PostDetailScreen(
-            uiState = PostDetailUiState(isLoading = true),
-            onAction = {},
-        )
-    }
+private fun PostDetailLoadingPreview() {
+    AsosTheme { PostDetailScreen(uiState = PostDetailUiState(postId = 1), onAction = {}) }
 }

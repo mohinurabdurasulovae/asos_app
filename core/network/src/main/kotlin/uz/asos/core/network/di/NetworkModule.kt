@@ -1,3 +1,9 @@
+/*
+ * NetworkModule.kt
+ * Module: :core:network   ·   Work package: WP-02
+ *
+ * Hilt module: Json, OkHttpClient, Retrofit and every *Api interface.
+ */
 package uz.asos.core.network.di
 
 import dagger.Module
@@ -12,9 +18,11 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import uz.asos.core.network.AsosApiConfig
 import uz.asos.core.network.BuildConfig
+import uz.asos.core.network.api.AuthApi
 import uz.asos.core.network.api.CasesApi
 import uz.asos.core.network.api.CommunityApi
 import uz.asos.core.network.api.ConstitutionApi
+import uz.asos.core.network.api.HomeApi
 import uz.asos.core.network.api.DictionaryApi
 import uz.asos.core.network.api.LearningApi
 import uz.asos.core.network.api.SearchApi
@@ -81,23 +89,33 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun providesLearningApi(retrofit: Retrofit): LearningApi =
-        retrofit.create(LearningApi::class.java)
-
-    @Provides
-    @Singleton
     fun providesLegalHelpApi(retrofit: Retrofit): LegalHelpApi =
         retrofit.create(LegalHelpApi::class.java)
 
     @Provides
     @Singleton
-    fun providesDictionaryApi(retrofit: Retrofit): DictionaryApi =
-        retrofit.create(DictionaryApi::class.java)
+    fun providesLearningApi(retrofit: Retrofit): LearningApi =
+        retrofit.create(LearningApi::class.java)
+
+    @Provides
+    @Singleton
+    fun providesAuthApi(retrofit: Retrofit): AuthApi =
+        retrofit.create(AuthApi::class.java)
+
+    @Provides
+    @Singleton
+    fun providesHomeApi(retrofit: Retrofit): HomeApi =
+        retrofit.create(HomeApi::class.java)
 
     @Provides
     @Singleton
     fun providesCommunityApi(retrofit: Retrofit): CommunityApi =
         retrofit.create(CommunityApi::class.java)
+
+    @Provides
+    @Singleton
+    fun providesDictionaryApi(retrofit: Retrofit): DictionaryApi =
+        retrofit.create(DictionaryApi::class.java)
 
     @Provides
     @Singleton
