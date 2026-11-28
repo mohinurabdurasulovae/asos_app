@@ -22,6 +22,7 @@ import uz.asos.core.navigation.LegalHelpRoute
 import uz.asos.core.navigation.LoginRoute
 import uz.asos.core.navigation.PostRoute
 import uz.asos.core.navigation.ProfileRoute
+import uz.asos.core.navigation.SearchRoute
 import uz.asos.feature.home.HomeNavigator
 import uz.asos.feature.home.HomeRoute
 import uz.asos.core.navigation.HomeRoute as HomeDestination
@@ -44,6 +45,7 @@ fun NavGraphBuilder.homeScreens(
             navigator = object : HomeNavigator {
                 override fun openProfile() = onOpenTab(ProfileRoute)
                 override fun openConstitution() = onOpenTab(ConstitutionRoute)
+                override fun openSearch() = onNavigate(SearchRoute)
                 override fun openArticle(number: Int) = onNavigate(ArticleRoute(number))
                 override fun openLearn() = onOpenTab(LearnRoute)
                 override fun openCase(key: String) = onNavigate(CaseRoute(key))
