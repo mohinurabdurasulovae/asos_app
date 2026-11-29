@@ -24,19 +24,18 @@ import androidx.navigation.compose.composable
 import uz.asos.app.R
 import uz.asos.app.ui.ComingSoonScreen
 import uz.asos.core.navigation.AsosRoute
-import uz.asos.core.navigation.CaseRoute
-import uz.asos.core.navigation.CasesRoute
-import uz.asos.core.navigation.DictionaryRoute
 import uz.asos.core.navigation.HomeRoute
-import uz.asos.core.navigation.SearchRoute
 import uz.asos.core.navigation.TopLevelDestination
 import uz.asos.feature.auth.navigation.authScreens
+import uz.asos.feature.cases.navigation.casesScreens
 import uz.asos.feature.community.navigation.communityScreens
 import uz.asos.feature.constitution.navigation.constitutionScreens
+import uz.asos.feature.dictionary.navigation.dictionaryScreens
 import uz.asos.feature.home.navigation.homeScreens
 import uz.asos.feature.learn.navigation.learnScreens
 import uz.asos.feature.legalhelp.navigation.legalHelpScreens
 import uz.asos.feature.profile.navigation.profileScreens
+import uz.asos.feature.search.navigation.searchScreens
 
 @Composable
 fun AsosNavHost(
@@ -60,15 +59,12 @@ fun AsosNavHost(
         constitutionScreens(navController = navController, onNavigate = onNavigate)
         learnScreens(navController = navController, onNavigate = onNavigate)
         profileScreens(navController = navController, onNavigate = onNavigate)
-        authScreens(navController = navController, onNavigate = onNavigate)
+        authScreens(navController = navController)
         legalHelpScreens(navController = navController, onNavigate = onNavigate)
         communityScreens(navController = navController, onNavigate = onNavigate)
-
-        // Not built yet ------------------------------------------------------------------
-        comingSoon<DictionaryRoute>(R.string.app_screen_dictionary, onBack)
-        comingSoon<CasesRoute>(R.string.app_screen_cases, onBack)
-        comingSoon<CaseRoute>(R.string.app_screen_case, onBack)
-        comingSoon<SearchRoute>(R.string.app_screen_search, onBack)
+        dictionaryScreens(navController = navController, onNavigate = onNavigate)
+        casesScreens(navController = navController, onNavigate = onNavigate)
+        searchScreens(navController = navController, onNavigate = onNavigate)
     }
 }
 

@@ -68,6 +68,7 @@ import uz.asos.feature.home.components.TopicsSection
 internal interface HomeNavigator {
     fun openProfile()
     fun openConstitution()
+    fun openSearch()
     fun openArticle(number: Int)
     fun openLearn()
     fun openCase(key: String)
@@ -105,7 +106,8 @@ internal fun HomeRoute(
         onAction = { action ->
             when (action) {
                 HomeAction.OnProfileClick -> navigator.openProfile()
-                HomeAction.OnSearchClick, HomeAction.OnAllTopicsClick, is HomeAction.OnTopicClick -> navigator.openConstitution()
+                HomeAction.OnSearchClick -> navigator.openSearch()
+                HomeAction.OnAllTopicsClick, is HomeAction.OnTopicClick -> navigator.openConstitution()
                 is HomeAction.OnArticleClick -> navigator.openArticle(action.number)
                 HomeAction.OnAllContinueClick -> navigator.openLearn()
                 is HomeAction.OnCaseClick -> navigator.openCase(action.key)

@@ -36,6 +36,9 @@ include(":feature:learn")
 include(":feature:auth")
 include(":feature:home")
 include(":feature:profile")
+include(":feature:dictionary")
+include(":feature:cases")
+include(":feature:search")
 include(":feature:community")
 
 // Still placeholders (their build.gradle.kts files are empty). Add each line when the

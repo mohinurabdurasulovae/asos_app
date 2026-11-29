@@ -35,6 +35,9 @@ dependencies {
     implementation(project(":feature:auth"))
     implementation(project(":feature:home"))
     implementation(project(":feature:profile"))
+    implementation(project(":feature:dictionary"))
+    implementation(project(":feature:cases"))
+    implementation(project(":feature:search"))
     implementation(project(":feature:community"))
     // Add the other features here as they land: :feature:dictionary, :feature:cases, ...
 

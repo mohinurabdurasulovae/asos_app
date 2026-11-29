@@ -1,12 +1,9 @@
-/*
- * LoginViewModelTest.kt
- * Module: :feature:auth   ·   Work package: WP-11
- */
 package uz.asos.feature.auth.login
 
+import app.cash.turbine.test
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -14,140 +11,201 @@ import org.junit.Test
 import uz.asos.core.common.result.AsosResult
 import uz.asos.core.testing.MainDispatcherRule
 import uz.asos.core.testing.repository.FakeAuthRepository
+import uz.asos.feature.auth.common.OtpStep
+import uz.asos.feature.auth.data.FakeEmailAuthRepository
+import uz.asos.feature.auth.data.model.AuthErrorCode
+import uz.asos.feature.auth.data.model.AuthPurpose
+import uz.asos.feature.auth.data.model.CodeRequest
 
 class LoginViewModelTest {
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val auth = FakeAuthRepository(signedIn = false)
-    private val viewModel = LoginViewModel(auth)
+    private val session = FakeAuthRepository(signedIn = false)
+    private val auth = FakeEmailAuthRepository()
 
-    private fun type(login: String, password: String) {
-        viewModel.onAction(LoginAction.OnLoginChange(login))
-        viewModel.onAction(LoginAction.OnPasswordChange(password))
+    private fun createViewModel() = LoginViewModel(session, auth)
+
+    private fun LoginViewModel.otp() = uiState.value.otp
+
+    private fun LoginViewModel.requestCodeFor(email: String = "aziza@example.uz") {
+        onAction(LoginAction.OnEmailChange(email))
+        onAction(LoginAction.OnRequestCodeClick)
     }
 
     @Test
-    fun `signs in with the saved login and password`() {
-        type("aziza.k", "parol123")
+    fun `guest sees the form`() {
+        val viewModel = createViewModel()
 
-        viewModel.onAction(LoginAction.OnSubmit)
-
-        assertTrue(viewModel.uiState.value.isDone)
+        assertFalse(viewModel.uiState.value.isCheckingSession)
+        assertEquals(OtpStep.EMAIL, viewModel.otp().step)
     }
 
     @Test
-    fun `login is case-insensitive and ignores spaces`() {
-        type(" Aziza.K ", "parol123")
+    fun `signed in user skips the form`() = runTest {
+        session.setSignedIn(true)
 
-        viewModel.onAction(LoginAction.OnSubmit)
-
-        assertTrue(viewModel.uiState.value.isDone)
+        createViewModel().events.test {
+            assertEquals(LoginEvent.SignedIn, awaitItem())
+        }
     }
 
     @Test
-    fun `empty fields show field errors and do not call the repository`() {
-        viewModel.onAction(LoginAction.OnSubmit)
+    fun `spaces are stripped and a complete address is accepted`() {
+        val viewModel = createViewModel()
 
-        val state = viewModel.uiState.value
-        assertEquals("Loginni kiriting.", state.loginError)
-        assertEquals("Parolni kiriting.", state.passwordError)
-        assertFalse(state.isDone)
+        viewModel.onAction(LoginAction.OnEmailChange(" aziza@example.uz "))
+
+        assertEquals("aziza@example.uz", viewModel.otp().email)
+        assertTrue(viewModel.otp().isEmailValid)
     }
 
     @Test
-    fun `wrong password is shown under the password field`() {
-        type("aziza.k", "boshqa1")
+    fun `half-typed addresses are not valid`() {
+        val viewModel = createViewModel()
 
-        viewModel.onAction(LoginAction.OnSubmit)
-
-        assertEquals("Login yoki parol noto‘g‘ri.", viewModel.uiState.value.passwordError)
-        assertFalse(viewModel.uiState.value.isDone)
+        listOf("aziza", "aziza@", "aziza@example", "@example.uz", "aziza@@example.uz").forEach { input ->
+            viewModel.onAction(LoginAction.OnEmailChange(input))
+            assertFalse("“$input” should not pass", viewModel.otp().isEmailValid)
+        }
     }
 
     @Test
-    fun `unknown login is shown under the login field`() {
-        type("yangi", "parol123")
+    fun `an incomplete address does not request a code`() {
+        val viewModel = createViewModel()
 
-        viewModel.onAction(LoginAction.OnSubmit)
+        viewModel.requestCodeFor("aziza@example")
 
-        assertNotNull(viewModel.uiState.value.loginError)
+        assertTrue(auth.requestedEmails.isEmpty())
+        assertEquals(OtpStep.EMAIL, viewModel.otp().step)
     }
 
     @Test
-    fun `register validates every field`() {
-        viewModel.onAction(LoginAction.OnModeChange(AuthMode.REGISTER))
-        viewModel.onAction(LoginAction.OnNameChange("A"))
-        type("ab", "123")
-        viewModel.onAction(LoginAction.OnConfirmPasswordChange("124"))
+    fun `requesting a code opens the code step with a resend timer`() {
+        val viewModel = createViewModel()
 
-        viewModel.onAction(LoginAction.OnSubmit)
+        viewModel.requestCodeFor()
 
-        val state = viewModel.uiState.value
-        assertNotNull(state.nameError)
-        assertNotNull(state.loginError)
-        assertNotNull(state.passwordError)
-        assertEquals("Parollar bir xil emas.", state.confirmError)
-        assertFalse(state.isDone)
+        assertEquals(listOf("aziza@example.uz"), auth.requestedEmails)
+        assertEquals(OtpStep.CODE, viewModel.otp().step)
+        assertEquals(60, viewModel.otp().resendSeconds)
+        assertFalse(viewModel.otp().canResend)
     }
 
     @Test
-    fun `register creates the account and signs in`() {
-        viewModel.onAction(LoginAction.OnModeChange(AuthMode.REGISTER))
-        viewModel.onAction(LoginAction.OnNameChange("Jasur"))
-        type("jasur_t", "maxfiy99")
-        viewModel.onAction(LoginAction.OnConfirmPasswordChange("maxfiy99"))
+    fun `the code screen names the address the mail went to`() {
+        val viewModel = createViewModel()
 
-        viewModel.onAction(LoginAction.OnSubmit)
+        viewModel.requestCodeFor("aziza@example.uz")
 
-        assertTrue(viewModel.uiState.value.isDone)
-        assertEquals("Jasur" to "maxfiy99", auth.accounts["jasur_t"])
+        assertEquals("aziza@example.uz", viewModel.otp().maskedEmail)
     }
 
     @Test
-    fun `a taken login is shown under the login field`() {
-        viewModel.onAction(LoginAction.OnModeChange(AuthMode.REGISTER))
-        viewModel.onAction(LoginAction.OnNameChange("Aziza"))
-        type("aziza.k", "parol123")
-        viewModel.onAction(LoginAction.OnConfirmPasswordChange("parol123"))
+    fun `api error is shown under the email field`() {
+        auth.requestCodeResult = AsosResult.Error(message = "Email manzil noto‘g‘ri.", code = "bad_email")
+        val viewModel = createViewModel()
 
-        viewModel.onAction(LoginAction.OnSubmit)
+        viewModel.requestCodeFor()
 
-        assertEquals("Bu login band.", viewModel.uiState.value.loginError)
+        assertEquals(OtpStep.EMAIL, viewModel.otp().step)
+        assertEquals("Email manzil noto‘g‘ri.", viewModel.otp().errorMessage)
     }
 
     @Test
-    fun `network errors are shown above the button`() {
-        auth.serverError = AsosResult.Error(message = "Internet aloqasi yo‘q.")
-        type("aziza.k", "parol123")
+    fun `the code is asked for as a sign-in, not a sign-up`() {
+        val viewModel = createViewModel()
 
-        viewModel.onAction(LoginAction.OnSubmit)
+        viewModel.requestCodeFor()
 
-        assertEquals("Internet aloqasi yo‘q.", viewModel.uiState.value.formError)
-        assertFalse(viewModel.uiState.value.isSubmitting)
+        assertEquals(listOf(AuthPurpose.LOGIN), auth.requestedPurposes)
     }
 
     @Test
-    fun `switching mode clears errors and the repeated password`() {
-        viewModel.onAction(LoginAction.OnSubmit)
-        viewModel.onAction(LoginAction.OnModeChange(AuthMode.REGISTER))
-        viewModel.onAction(LoginAction.OnConfirmPasswordChange("x"))
+    fun `an unregistered address is turned away and points at sign-up`() {
+        auth.requestCodeResult = AsosResult.Error(
+            message = "Bu email ro‘yxatdan o‘tmagan. Avval ro‘yxatdan o‘ting.",
+            code = AuthErrorCode.NOT_REGISTERED,
+        )
+        val viewModel = createViewModel()
 
-        viewModel.onAction(LoginAction.OnModeChange(AuthMode.SIGN_IN))
+        viewModel.requestCodeFor("yangi@example.uz")
 
-        val state = viewModel.uiState.value
-        assertNull(state.loginError)
-        assertNull(state.passwordError)
-        assertEquals("", state.confirmPassword)
+        assertEquals(OtpStep.EMAIL, viewModel.otp().step)
+        assertEquals("Bu email ro‘yxatdan o‘tmagan. Avval ro‘yxatdan o‘ting.", viewModel.otp().errorMessage)
+        assertTrue(viewModel.otp().needsRegistration)
     }
 
     @Test
-    fun `typing clears the field error`() {
-        viewModel.onAction(LoginAction.OnSubmit)
+    fun `editing the address clears the sign-up hint`() {
+        auth.requestCodeResult = AsosResult.Error(message = "...", code = AuthErrorCode.NOT_REGISTERED)
+        val viewModel = createViewModel()
+        viewModel.requestCodeFor("yangi@example.uz")
+        assertTrue(viewModel.otp().needsRegistration)
 
-        viewModel.onAction(LoginAction.OnLoginChange("a"))
+        viewModel.onAction(LoginAction.OnEmailChange("yangi2@example.uz"))
 
-        assertNull(viewModel.uiState.value.loginError)
+        assertFalse(viewModel.otp().needsRegistration)
+        assertNull(viewModel.otp().errorMessage)
+    }
+
+    @Test
+    fun `dev code from the server is shown`() {
+        auth.requestCodeResult =
+            AsosResult.Success(CodeRequest("aziza@example.uz", 300, 60, devCode = "123456"))
+        val viewModel = createViewModel()
+
+        viewModel.requestCodeFor()
+
+        assertEquals("123456", viewModel.otp().devCode)
+    }
+
+    @Test
+    fun `full code verifies and signs in`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.requestCodeFor()
+
+        viewModel.events.test {
+            viewModel.onAction(LoginAction.OnCodeChange("123456"))
+            assertEquals(LoginEvent.SignedIn, awaitItem())
+        }
+        assertEquals(listOf("aziza@example.uz" to "123456"), auth.verifiedCodes)
+    }
+
+    @Test
+    fun `wrong code clears the field and shows the message`() {
+        auth.verifyResult = AsosResult.Error(message = "Kod noto‘g‘ri.", code = "otp_wrong", httpStatus = 401)
+        val viewModel = createViewModel()
+        viewModel.requestCodeFor()
+
+        viewModel.onAction(LoginAction.OnCodeChange("000000"))
+
+        assertEquals("", viewModel.otp().code)
+        assertEquals("Kod noto‘g‘ri.", viewModel.otp().errorMessage)
+        assertEquals(OtpStep.CODE, viewModel.otp().step)
+    }
+
+    @Test
+    fun `change email goes back to the first step and keeps what was typed`() {
+        val viewModel = createViewModel()
+        viewModel.requestCodeFor()
+
+        viewModel.onAction(LoginAction.OnChangeEmailClick)
+
+        assertEquals(OtpStep.EMAIL, viewModel.otp().step)
+        assertEquals("aziza@example.uz", viewModel.otp().email)
+        assertEquals(0, viewModel.otp().resendSeconds)
+        assertNull(viewModel.otp().errorMessage)
+    }
+
+    @Test
+    fun `Google says it is not wired up yet`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.events.test {
+            viewModel.onAction(LoginAction.OnGoogleClick)
+            assertEquals(LoginEvent.GoogleUnavailable, awaitItem())
+        }
     }
 }

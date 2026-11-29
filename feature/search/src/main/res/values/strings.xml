@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_title">Qidiruv</string>
+    <string name="search_back">Orqaga</string>
+    <string name="search_placeholder">Modda, atama yoki vaziyat…</string>
+    <string name="search_clear">Tozalash</string>
+    <string name="search_hint_title">Nimani qidiramiz?</string>
+    <string name="search_hint_message">Modda raqami, atama yoki hayotiy vaziyatni yozing. Kamida ikkita harf kerak.</string>
+    <string name="search_empty_title">Hech narsa topilmadi</string>
+    <string name="search_empty_message">Boshqa so‘z bilan urinib ko‘ring yoki modda raqamini yozing.</string>
+    <string name="search_section_articles">Moddalar</string>
+    <string name="search_section_terms">Atamalar</string>
+    <string name="search_section_posts">Muhokamalar</string>
+    <string name="search_article_number">%1$d-modda</string>
+    <string name="search_post_meta">%1$d ovoz · %2$d izoh</string>
+    <string name="search_suggestions_title">Mashhur so‘rovlar</string>
+</resources>

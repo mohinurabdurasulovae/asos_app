@@ -253,7 +253,7 @@ internal fun HomePost.toUi(nowMillis: Long = System.currentTimeMillis()) = PostU
     communityTitle = communityTitle?.let(UzbekFormatters::display),
     communityTone = communityTone,
     meta = listOfNotNull(
-        if (isAnonymous || authorName == null) "Anonim" else UzbekFormatters.display(authorName),
+        authorName.takeUnless { isAnonymous || it.isNullOrBlank() }?.let(UzbekFormatters::display) ?: "Anonim",
         relativeTimeUz(createdAt, nowMillis),
     ).joinToString(" · "),
     title = UzbekFormatters.display(title),

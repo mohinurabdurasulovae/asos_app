@@ -16,7 +16,9 @@ import uz.asos.core.data.repository.BookmarkRepository
 import uz.asos.core.data.repository.CommunityRepository
 import uz.asos.core.data.repository.ConstitutionRepository
 import uz.asos.core.data.repository.HomeRepository
+import uz.asos.core.data.repository.DictionaryRepository
 import uz.asos.core.data.repository.LearningRepository
+import uz.asos.core.data.repository.SearchRepository
 import uz.asos.core.data.repository.LegalHelpRepository
 import uz.asos.core.data.repository.UserRepository
 import uz.asos.core.data.repository.impl.DefaultAuthRepository
@@ -24,7 +26,9 @@ import uz.asos.core.data.repository.impl.DefaultBookmarkRepository
 import uz.asos.core.data.repository.impl.DefaultCommunityRepository
 import uz.asos.core.data.repository.impl.DefaultConstitutionRepository
 import uz.asos.core.data.repository.impl.DefaultHomeRepository
+import uz.asos.core.data.repository.impl.DefaultDictionaryRepository
 import uz.asos.core.data.repository.impl.DefaultLearningRepository
+import uz.asos.core.data.repository.impl.DefaultSearchRepository
 import uz.asos.core.data.repository.impl.DefaultLegalHelpRepository
 import uz.asos.core.data.repository.impl.DefaultUserRepository
 import javax.inject.Singleton
@@ -64,4 +68,12 @@ internal abstract class DataModule {
     @Binds
     @Singleton
     abstract fun bindsCommunityRepository(impl: DefaultCommunityRepository): CommunityRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindsDictionaryRepository(impl: DefaultDictionaryRepository): DictionaryRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindsSearchRepository(impl: DefaultSearchRepository): SearchRepository
 }

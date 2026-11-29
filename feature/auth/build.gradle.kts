@@ -1,8 +1,6 @@
-// :feature:auth  ·  WP-11
-// Kirish / Ro‘yxatdan o‘tish with a login + password the user chooses (SMS is not delivered).
-// NEVER depend on another :feature:* module. Navigate through core:navigation routes.
 plugins {
     alias(libs.plugins.asos.android.feature)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -11,4 +9,7 @@ android {
 
 dependencies {
     implementation(project(":core:data"))
+    implementation(project(":core:network"))
+    implementation(project(":core:datastore"))
+    implementation(libs.androidx.activity.compose)
 }

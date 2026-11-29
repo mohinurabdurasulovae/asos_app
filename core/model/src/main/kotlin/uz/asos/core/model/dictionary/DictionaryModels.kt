@@ -1,15 +1,5 @@
-/*
- * DictionaryModels.kt
- * Module: :core:model   ·   Work package: WP-02
- *
- * Domain models shared by every layer.
- *
- * Still to add (WP-06 / WP-02):
- *  - Term (full entry: partOfSpeech, etymology, definition, inLife, articles)
- */
 package uz.asos.core.model.dictionary
 
-/** A dictionary term in a list or as a chip ("Lug‘atda" on the article reader). */
 data class TermSummary(
     val id: Int,
     val term: String,
@@ -18,4 +8,39 @@ data class TermSummary(
     val shortDefinition: String?,
     val articleNumbers: List<Int>,
     val isSaved: Boolean,
+)
+
+data class TermDetail(
+    val id: Int,
+    val term: String,
+    val slug: String,
+    val letter: String,
+    val partOfSpeech: String?,
+    val etymology: String?,
+    val definition: String,
+    val inLife: String?,
+    val shortDef: String,
+    val articles: List<TermArticle>,
+    val isSaved: Boolean,
+)
+
+data class TermArticle(
+    val number: Int,
+    val title: String,
+    val slug: String,
+)
+
+data class AlphabetLetter(
+    val letter: String,
+    val count: Int,
+) {
+    val isEmpty: Boolean get() = count == 0
+}
+
+data class TermsPage(
+    val terms: List<TermSummary>,
+    val letters: List<AlphabetLetter>,
+    val page: Int,
+    val total: Int,
+    val hasMore: Boolean,
 )

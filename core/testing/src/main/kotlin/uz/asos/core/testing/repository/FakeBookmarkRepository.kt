@@ -1,9 +1,3 @@
-/*
- * FakeBookmarkRepository.kt
- * Module: :core:testing   ·   Work package: WP-02
- *
- * In-memory fake of BookmarkRepository. [result] is returned by every call.
- */
 package uz.asos.core.testing.repository
 
 import uz.asos.core.common.result.AsosResult
@@ -16,10 +10,18 @@ class FakeBookmarkRepository : BookmarkRepository {
 
     var result: AsosResult<Unit> = AsosResult.Success(Unit)
     val savedArticleIds = mutableListOf<Int>()
+    val savedCaseNumbers = mutableListOf<Int>()
     val removed = mutableListOf<Pair<BookmarkType, Int>>()
+
+
 
     override suspend fun saveArticle(articleId: Int): AsosResult<Unit> {
         savedArticleIds += articleId
+        return result
+    }
+
+    override suspend fun saveCase(caseNumber: Int): AsosResult<Unit> {
+        savedCaseNumbers += caseNumber
         return result
     }
 

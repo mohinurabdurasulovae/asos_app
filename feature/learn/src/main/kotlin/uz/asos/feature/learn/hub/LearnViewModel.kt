@@ -67,8 +67,11 @@ class LearnViewModel @Inject constructor(
 
     private fun observeSession() {
         viewModelScope.launch {
+            /* Birinchi qiymatda qayta yuklamaymiz: init allaqachon yukladi. */
+            var previous: Boolean? = null
             authRepository.isSignedIn.collect { signedIn ->
-                val changed = _uiState.value.isSignedIn != signedIn
+                val changed = previous != null && previous != signedIn
+                previous = signedIn
                 _uiState.update { it.copy(isSignedIn = signedIn) }
                 if (changed && hasLoaded) load(showSkeleton = false)
             }
